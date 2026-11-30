@@ -75,7 +75,7 @@ wallCalendar.style.cursor='pointer';
 wallCalendar.addEventListener('click',showAdventCalendar);
 $('#advent-doors').addEventListener('click',event=>{
   const button=event.target.closest('.advent-door');
-  if(!button)return;
+  if(!button||decemberLetterBusy)return;
   const day=Number(button.dataset.day);
   adventWaitingDay=null;
   refreshAdventDoors();
@@ -84,6 +84,7 @@ $('#advent-doors').addEventListener('click',event=>{
     refreshAdventWait();
     return;
   }
+  if(day===1){openDecemberLetter(button);return;}
   adventOpened.add(day);
   refreshAdventDoors();
   $('#advent-status').textContent='Türchen '+day+' ist geöffnet. Hier ist noch kein Inhalt hinterlegt.';
@@ -92,3 +93,74 @@ $('#advent-close').onclick=()=>adventDialog.close();
 setInterval(()=>{if(adventDialog.open)refreshAdventDoors();},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAdventDoors();});
 refreshAdventDoors();
+
+let decemberLetterBusy=false,decemberLetterClosable=false,decemberCloseTimer;
+const decemberLetter=$('#december-letter');
+async function playDecemberAnimation(element,frames,duration){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof element.animate!=='function')return;
+  const animation=element.animate(frames,{duration,easing:'cubic-bezier(.22,.61,.36,1)',fill:'forwards'});
+  try{await animation.finished;}finally{animation.cancel();}
+}
+async function openDecemberLetter(button){
+  if(decemberLetterBusy||!adventDoorAvailable(1))return;
+  decemberLetterBusy=true;
+  decemberLetterClosable=false;
+  clearTimeout(decemberCloseTimer);
+  const paper=$('#december-paper'),envelope=$('#december-envelope'),close=$('#december-letter-close');
+  close.hidden=true;
+  paper.hidden=true;
+  envelope.hidden=false;
+  $('#advent-close').disabled=true;
+  const source=button.getBoundingClientRect();
+  try{
+    await playDecemberAnimation(button,[
+      {transform:'perspective(500px) rotateY(0deg)',transformOrigin:'left center'},
+      {transform:'perspective(500px) rotateY(-105deg)',transformOrigin:'left center'}
+    ],700);
+    decemberLetter.showModal();
+    const target=envelope.getBoundingClientRect();
+    const dx=source.x+source.width/2-target.x-target.width/2;
+    const dy=source.y+source.height/2-target.y-target.height/2;
+    await playDecemberAnimation(envelope,[
+      {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.22) rotate(-10deg)',opacity:.3},
+      {transform:'translate(-50%,-50%) scale(1) rotate(0deg)',opacity:1}
+    ],1800);
+    await playDecemberAnimation($('.december-flap'),[{transform:'rotateX(0deg)'},{transform:'rotateX(180deg)'}],650);
+    envelope.hidden=true;
+    paper.hidden=false;
+    await playDecemberAnimation(paper,[{transform:'scale(.65,.12)',opacity:.3},{transform:'scale(1,1)',opacity:1}],900);
+  }catch(error){
+    // Keep the letter accessible even if the browser interrupts an animation.
+    if(!decemberLetter.open)decemberLetter.showModal();
+    envelope.hidden=true;
+    paper.hidden=false;
+  }
+  paper.scrollTop=0;
+  paper.focus({preventScroll:true});
+  adventOpened.add(1);
+  refreshAdventDoors();
+  $('#advent-status').textContent='Dein Brief zum 1. Dezember.';
+  // Start the seven seconds only after the paper is completely unfolded.
+  decemberCloseTimer=setTimeout(()=>{
+    decemberLetterClosable=true;
+    close.hidden=false;
+  },7000);
+}
+function closeDecemberLetter(){
+  if(!decemberLetterClosable)return;
+  clearTimeout(decemberCloseTimer);
+  decemberLetter.close();
+}
+$('#december-letter-close').onclick=closeDecemberLetter;
+decemberLetter.addEventListener('cancel',event=>{
+  event.preventDefault();
+  closeDecemberLetter();
+});
+decemberLetter.addEventListener('close',()=>{
+  clearTimeout(decemberCloseTimer);
+  decemberLetterBusy=false;
+  decemberLetterClosable=false;
+  $('#advent-close').disabled=false;
+  document.querySelector('.advent-door[data-day="1"]').focus({preventScroll:true});
+});
+adventDialog.addEventListener('cancel',event=>{if(decemberLetterBusy)event.preventDefault();});
