@@ -50,10 +50,26 @@ function refreshAdventWait(){
   if(!text)adventWaitingDay=null;
 }
 
-const adventOpened=new Set();
+const adventStorageKey='christmas-time-advent-2026-opened-v1:'+location.pathname.replace(/index\.html$/,'');
+function readAdventOpened(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(adventStorageKey));
+    return new Set(Array.isArray(saved)?saved.filter(day=>Number.isInteger(day)&&day>=1&&day<=24):[]);
+  }catch{return new Set();}
+}
+const adventOpened=readAdventOpened();
+function rememberAdventDoor(day){
+  if(!adventDoorAvailable(day))return;
+  // Merge other tabs' progress before saving; never remove previously opened doors.
+  readAdventOpened().forEach(savedDay=>adventOpened.add(savedDay));
+  adventOpened.add(day);
+  try{localStorage.setItem(adventStorageKey,JSON.stringify([...adventOpened].sort((a,b)=>a-b)));}
+  catch{/* The calendar remains usable when browser storage is unavailable. */}
+}
 const adventDialog=$('#advent-dialog');
 $('#advent-doors').innerHTML=Array.from({length:24},(_,i)=>'<button type="button" class="advent-door" data-day="'+(i+1)+'"><strong>'+(i+1)+'</strong><span></span></button>').join('');
 function refreshAdventDoors(){
+  readAdventOpened().forEach(day=>adventOpened.add(day));
   document.querySelectorAll('.advent-door').forEach(button=>{
     const day=Number(button.dataset.day),available=adventDoorAvailable(day),opened=available&&adventOpened.has(day);
     button.setAttribute('aria-disabled',String(!available));
@@ -85,7 +101,7 @@ $('#advent-doors').addEventListener('click',event=>{
     return;
   }
   if(day===1){openDecemberLetter(button);return;}
-  adventOpened.add(day);
+  rememberAdventDoor(day);
   refreshAdventDoors();
   $('#advent-status').textContent='Türchen '+day+' ist geöffnet. Hier ist noch kein Inhalt hinterlegt.';
 });
@@ -137,7 +153,7 @@ async function openDecemberLetter(button){
   }
   paper.scrollTop=0;
   paper.focus({preventScroll:true});
-  adventOpened.add(1);
+  rememberAdventDoor(1);
   refreshAdventDoors();
   $('#advent-status').textContent='Dein Brief zum 1. Dezember.';
   // Start the seven seconds only after the paper is completely unfolded.
