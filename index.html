@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=advent-dates-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=december-letter-1"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -14,4 +14,21 @@
     <button id="advent-close" type="button">← Zurück ins Wohnzimmer</button>
   </div>
 </dialog>
-<button id="sound" aria-label="Musik einschalten" aria-pressed="false">♫ <span>Musik aus</span></button></main><script src="app.js?v=advent-countdown-1"></script></body></html>
+
+<dialog id="december-letter" aria-labelledby="december-letter-title">
+  <div id="december-envelope" aria-hidden="true"><div class="december-flap"></div><span class="december-seal">Für dich</span></div>
+  <article id="december-paper" tabindex="-1" hidden>
+    <div class="december-letter-top"><span>1. DEZEMBER 2026</span><button id="december-letter-close" type="button" aria-label="Brief schließen" hidden>×</button></div>
+    <div class="december-letter-body">
+      <div class="december-ornament" aria-hidden="true">✦ ─── ✦ ─── ✦</div>
+      <h2 id="december-letter-title">Meine Süße,</h2>
+      <p>ich wünsche dir einen wunderschönen 1. Dezember!</p>
+      <p>Da es mir am Wochenende nicht so gut ging und ich dich leider nicht sehen konnte, musste ich für die ersten Türchen ein wenig umplanen. Aber das ist kein Problem – eine kleine Überraschung wartet trotzdem auf dich.</p>
+      <p>Mit diesem ersten Türchen möchte ich dich ganz offiziell ins Kino einladen: Ich würde gerne mit dir <em>Avengers: Doomsday</em> anschauen. Wann genau wir gehen, machen wir uns noch gemeinsam aus.</p>
+      <p>Ich freue mich schon darauf, mein Engel – und vor allem auf die Zeit mit dir.</p>
+      <p class="december-signature">Ich liebe dich.</p>
+      <div class="december-ornament" aria-hidden="true">✦ ─── ✦ ─── ✦</div>
+    </div>
+  </article>
+</dialog>
+<button id="sound" aria-label="Musik einschalten" aria-pressed="false">♫ <span>Musik aus</span></button></main><script src="app.js?v=december-letter-1"></script></body></html>
