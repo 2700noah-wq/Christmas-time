@@ -19,7 +19,8 @@ function adventDateKey(now=new Date()){
   return Number(parts.year)*10000+Number(parts.month)*100+Number(parts.day);
 }
 function adventDoorAvailable(day,now=new Date()){
-  return Number.isInteger(day)&&day>=1&&day<=24&&adventDateKey(now)>=20261200+day;
+  // TEST BRANCH ONLY: all valid doors are available regardless of date.
+  return Number.isInteger(day)&&day>=1&&day<=24;
 }
 
 
