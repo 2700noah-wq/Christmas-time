@@ -70,3 +70,22 @@ button{touch-action:manipulation}
 .advent-door.is-open{background:#dbc394;color:#493825;border-style:dashed}
 #advent-status{min-height:3.4em;font-size:14px;color:#f2e6cb}
 #advent-close{min-height:48px;width:100%;border:1px solid #d3b780;border-radius:5px;background:transparent;color:#f2e6cb;padding:10px}
+
+/* First advent door: floating envelope and a readable, scrollable letter. */
+#december-letter{position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:16px;background:transparent;box-shadow:none;overflow:hidden;animation:none}
+#december-letter[open]{display:grid;place-items:center}
+#december-letter::backdrop{background:#071a14b8;backdrop-filter:blur(4px)}
+#december-envelope{position:absolute;left:50%;top:50%;width:min(230px,70vw);height:145px;transform:translate(-50%,-50%);background:#ead8b5;border:1px solid #c6a36d;border-radius:5px;box-shadow:0 18px 50px #0006;perspective:600px}
+.december-flap{position:absolute;inset:0 0 auto;height:85px;clip-path:polygon(0 0,100% 0,50% 100%);background:#fff0ce;transform-origin:center top}
+.december-seal{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);background:#8e3c3c;color:#f6dfad;padding:13px 16px;border-radius:50%;font:italic 18px Georgia,serif}
+#december-paper{width:min(520px,100%);max-height:100%;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid #d1b582;border-radius:7px;background:radial-gradient(#b38c4912 1px,transparent 1px),#f7ecd5;background-size:6px 6px;color:#533f30;box-shadow:0 20px 80px #0007;transform-origin:center center}
+.december-letter-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;min-height:62px;padding:8px 12px 8px 24px;background:#f7ecd5}
+.december-letter-top>span{font-size:10px;letter-spacing:.18em;color:#8d704a}
+#december-letter-close{width:44px;height:44px;flex-shrink:0;border:1px solid #bda16f;border-radius:50%;background:#f2e2c2;color:#684532;font-size:28px;line-height:1}
+.december-letter-body{padding:0 clamp(20px,6vw,42px) 26px}
+.december-letter-body h2{font-size:clamp(28px,7vw,36px);color:#813f3f;margin:20px 0}
+.december-letter-body p{font:clamp(16px,4.2vw,18px)/1.75 Georgia,serif;color:#533f30;margin:0 0 18px;overflow-wrap:break-word}
+.december-letter-body em{color:#813f3f}
+.december-letter-body .december-signature{font-style:italic;font-size:24px;color:#813f3f}
+.december-ornament{text-align:center;font-size:16px;letter-spacing:.1em;color:#9a783d}
+@media(max-height:500px){#december-letter{padding:8px}#december-paper{max-height:calc(100dvh - 16px)}}
