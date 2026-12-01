@@ -89,3 +89,26 @@ button{touch-action:manipulation}
 .december-letter-body .december-signature{font-style:italic;font-size:24px;color:#813f3f}
 .december-ornament{text-align:center;font-size:16px;letter-spacing:.1em;color:#9a783d}
 @media(max-height:500px){#december-letter{padding:8px}#december-paper{max-height:calc(100dvh - 16px)}}
+
+/* Door 2: snow globe, bottle and unchanged handwritten message. */
+#bottle-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:16px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;animation:none}
+#bottle-dialog[open]{display:grid;place-items:center}
+#bottle-dialog::backdrop{background:#071a14e8;backdrop-filter:blur(6px)}
+#bottle-scene{text-align:center;width:min(420px,100%);max-height:100%;overflow:auto}
+#bottle-scene .eyebrow{line-height:1.6;letter-spacing:.13em}
+#bottle-globe{display:block;width:min(320px,80vw,55dvh);margin:0 auto;padding:0;border:0;background:transparent;filter:drop-shadow(0 15px 25px #0005)}
+#bottle-globe svg{display:block;width:100%;height:auto}
+#bottle-globe:disabled{cursor:default}
+#bottle-hint{color:#f2e6cb;font-size:16px}
+#bottle-scene-close{min-height:44px;background:transparent;border:1px solid #d3b780;border-radius:22px;padding:10px 20px;color:#f2e6cb}
+#bottle-mini{transform-box:fill-box;transform-origin:center}
+.bottle-swirling .bottle-snow circle{animation:bottle-flurry 1.4s var(--delay) ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes bottle-flurry{from{transform:translate(-12px,28px);opacity:.3}to{transform:translate(24px,-65px);opacity:1}}
+#bottle-paper{width:min(580px,100%);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid #caae7b;border-radius:8px;background:radial-gradient(#b38c4914 1px,transparent 1px),#f7ecd5;background-size:6px 6px;box-shadow:0 20px 70px #0008;color:#533f30;transform-origin:center}
+.bottle-paper-top{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 16px;background:#f7ecd5;z-index:2;border-bottom:1px solid #caae7b55}
+.bottle-paper-top span{font-size:12px;letter-spacing:.08em;color:#866540}
+#bottle-close{width:44px;height:44px;flex-shrink:0;border:1px solid #bda16f;border-radius:50%;background:#f2e2c2;color:#684532;font-size:28px}
+.bottle-letter-text{white-space:pre-wrap;overflow-wrap:anywhere;padding:24px clamp(20px,6vw,42px) 0;font:clamp(16px,4.2vw,18px)/1.8 Georgia,serif}
+.bottle-letter-text::first-line{font-size:26px;color:#813f3f}
+.bottle-paper-end{text-align:center;padding:20px;font-size:28px;color:#813f3f}
+@media(prefers-reduced-motion:reduce){.bottle-swirling .bottle-snow circle{animation:none}}

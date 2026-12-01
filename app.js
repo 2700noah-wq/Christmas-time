@@ -76,7 +76,7 @@ wallCalendar.style.cursor='pointer';
 wallCalendar.addEventListener('click',showAdventCalendar);
 $('#advent-doors').addEventListener('click',event=>{
   const button=event.target.closest('.advent-door');
-  if(!button||decemberLetterBusy)return;
+  if(!button||decemberLetterBusy||bottleBusy)return;
   const day=Number(button.dataset.day);
   adventWaitingDay=null;
   refreshAdventDoors();
@@ -86,6 +86,7 @@ $('#advent-doors').addEventListener('click',event=>{
     return;
   }
   if(day===1){openDecemberLetter(button);return;}
+  if(day===2){openBottleDoor(button);return;}
   adventOpened.add(day);
   refreshAdventDoors();
   $('#advent-status').textContent='Türchen '+day+' ist geöffnet. Hier ist noch kein Inhalt hinterlegt.';
@@ -165,3 +166,58 @@ decemberLetter.addEventListener('close',()=>{
   document.querySelector('.advent-door[data-day="1"]').focus({preventScroll:true});
 });
 adventDialog.addEventListener('cancel',event=>{if(decemberLetterBusy)event.preventDefault();});
+
+const bottleDialog=$('#bottle-dialog'),bottleGlobe=$('#bottle-globe'),bottlePaper=$('#bottle-paper');
+let bottleBusy=false,bottlePhase='closed',bottleCloseTimer,bottleOrigin;
+async function bottleMotion(element,frames,duration){
+  try{await playDecemberAnimation(element,frames,duration);}catch{/* Continue if an animation is interrupted. */}
+}
+async function openBottleDoor(button){
+  if(bottleBusy||decemberLetterBusy||!adventDoorAvailable(2))return;
+  bottleBusy=true;bottlePhase='entering';bottleOrigin=button;
+  clearTimeout(bottleCloseTimer);
+  $('#bottle-scene').hidden=false;bottlePaper.hidden=true;
+  $('#bottle-close').hidden=true;$('#bottle-scene-close').hidden=false;
+  bottleGlobe.disabled=true;bottleGlobe.classList.remove('bottle-swirling');
+  $('#bottle-mini').setAttribute('opacity','0');
+  $('#bottle-hint').textContent='Tippe auf die Schneekugel.';
+  $('#advent-close').disabled=true;
+  const source=button.getBoundingClientRect();
+  try{bottleDialog.showModal();}catch{bottleBusy=false;bottlePhase='closed';$('#advent-close').disabled=false;return;}
+  const target=bottleGlobe.getBoundingClientRect();
+  await bottleMotion(bottleGlobe,[
+    {transform:'translate('+(source.x+source.width/2-target.x-target.width/2)+'px,'+(source.y+source.height/2-target.y-target.height/2)+'px) scale(.15)',opacity:0},
+    {transform:'translate(0,0) scale(1)',opacity:1}
+  ],1700);
+  bottlePhase='ready';bottleGlobe.disabled=false;bottleGlobe.focus({preventScroll:true});
+}
+bottleGlobe.onclick=async()=>{
+  if(bottlePhase!=='ready')return;
+  bottlePhase='revealing';bottleGlobe.disabled=true;$('#bottle-scene-close').hidden=true;
+  $('#bottle-hint').textContent='Eine kleine Flaschenpost für dich …';
+  bottleGlobe.classList.add('bottle-swirling');
+  await bottleMotion(bottleGlobe,[{transform:'rotate(0)'},{transform:'rotate(-5deg)'},{transform:'rotate(5deg)'},{transform:'rotate(0)'}],1200);
+  $('#bottle-mini').setAttribute('opacity','1');
+  await bottleMotion($('#bottle-mini'),[{opacity:0,transform:'translateY(25px) scale(.5)'},{opacity:1,transform:'translateY(0) scale(1)'}],1300);
+  await bottleMotion($('#bottle-mini'),[{transform:'translateY(0) scale(1)',opacity:1},{transform:'translateY(-85px) scale(1.7)',opacity:0}],1600);
+  bottleGlobe.classList.remove('bottle-swirling');
+  $('#bottle-scene').hidden=true;bottlePaper.hidden=false;
+  await bottleMotion(bottlePaper,[{transform:'scale(.35,.08)',opacity:0},{transform:'scale(1,1)',opacity:1}],1100);
+  bottlePaper.scrollTop=0;bottlePaper.focus({preventScroll:true});
+  adventOpened.add(2);refreshAdventDoors();
+  $('#advent-status').textContent='Deine Flaschenpost zum 2. Dezember.';
+  bottlePhase='reading';
+  bottleCloseTimer=setTimeout(()=>{$('#bottle-close').hidden=false;bottlePhase='closable';},7000);
+};
+function closeBottleDoor(){
+  if(bottlePhase==='ready'||bottlePhase==='closable')bottleDialog.close();
+}
+$('#bottle-close').onclick=closeBottleDoor;
+$('#bottle-scene-close').onclick=closeBottleDoor;
+bottleDialog.addEventListener('cancel',event=>{event.preventDefault();closeBottleDoor();});
+bottleDialog.addEventListener('close',()=>{
+  clearTimeout(bottleCloseTimer);bottleBusy=false;bottlePhase='closed';
+  bottleGlobe.classList.remove('bottle-swirling');$('#advent-close').disabled=false;
+  if(bottleOrigin)bottleOrigin.focus({preventScroll:true});
+});
+adventDialog.addEventListener('cancel',event=>{if(bottleBusy)event.preventDefault();});
