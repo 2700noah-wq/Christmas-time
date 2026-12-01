@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=december-letter-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=bottle-letter-2"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -31,4 +31,38 @@
     </div>
   </article>
 </dialog>
-<button id="sound" aria-label="Musik einschalten" aria-pressed="false">♫ <span>Musik aus</span></button></main><script src="app.js?v=december-letter-1"></script></body></html>
+<dialog id="bottle-dialog" aria-label="Flaschenpost zum 2. Dezember">
+  <section id="bottle-scene">
+    <p class="eyebrow">2. DEZEMBER · EINE NACHRICHT FÜR DICH</p>
+    <button id="bottle-globe" type="button" aria-label="Schneekugel antippen und Flaschenpost entdecken" disabled>
+      <svg viewBox="0 0 320 360" aria-hidden="true">
+        <defs><radialGradient id="bottle-glass" cx="30%" cy="25%"><stop stop-color="#d8f6f1" stop-opacity=".5"/><stop offset=".7" stop-color="#77aea5" stop-opacity=".12"/><stop offset="1" stop-color="#d9fff3" stop-opacity=".65"/></radialGradient><clipPath id="bottle-clip"><circle cx="160" cy="150" r="130"/></clipPath></defs>
+        <circle cx="160" cy="150" r="130" fill="url(#bottle-glass)" stroke="#d7eee4" stroke-width="2"/>
+        <g clip-path="url(#bottle-clip)">
+          <path d="M25 242Q160 195 295 242V290H25Z" fill="#eaf3e9"/>
+          <path d="M67 225L98 141 129 225Z M205 230L233 165 260 230Z" fill="#315c49"/>
+          <g id="bottle-mini" opacity="0"><path d="M146 164H174V190Q188 199 188 214V244Q160 255 132 244V214Q132 199 146 190Z" fill="#9ad7c3" fill-opacity=".85" stroke="#dcfff1" stroke-width="2"/><rect x="146" y="156" width="28" height="12" rx="3" fill="#ac794a"/><rect x="148" y="203" width="23" height="37" rx="4" fill="#f3dfb8" transform="rotate(-12 160 222)"/><path d="M148 220H173" stroke="#9e414b" stroke-width="4"/></g>
+          <g class="bottle-snow" fill="#fff9e8"><circle cx="45" cy="38" r="1.5" style="--delay:-0s"/><circle cx="92" cy="69" r="2.5" style="--delay:-0.13s"/><circle cx="139" cy="100" r="3.5" style="--delay:-0.26s"/><circle cx="186" cy="131" r="1.5" style="--delay:-0.39s"/><circle cx="233" cy="162" r="2.5" style="--delay:-0.52s"/><circle cx="50" cy="193" r="3.5" style="--delay:-0.65s"/><circle cx="97" cy="224" r="1.5" style="--delay:-0.78s"/><circle cx="144" cy="255" r="2.5" style="--delay:-0.91s"/><circle cx="191" cy="66" r="3.5" style="--delay:-1.04s"/><circle cx="238" cy="97" r="1.5" style="--delay:-1.17s"/><circle cx="55" cy="128" r="2.5" style="--delay:-1.3s"/><circle cx="102" cy="159" r="3.5" style="--delay:-1.4300000000000002s"/><circle cx="149" cy="190" r="1.5" style="--delay:-1.56s"/><circle cx="196" cy="221" r="2.5" style="--delay:-1.69s"/><circle cx="243" cy="252" r="3.5" style="--delay:-1.82s"/><circle cx="60" cy="63" r="1.5" style="--delay:-1.9500000000000002s"/><circle cx="107" cy="94" r="2.5" style="--delay:-2.08s"/><circle cx="154" cy="125" r="3.5" style="--delay:-2.21s"/><circle cx="201" cy="156" r="1.5" style="--delay:-2.34s"/><circle cx="248" cy="187" r="2.5" style="--delay:-2.47s"/><circle cx="65" cy="218" r="3.5" style="--delay:-2.6s"/><circle cx="112" cy="249" r="1.5" style="--delay:-2.73s"/><circle cx="159" cy="60" r="2.5" style="--delay:-2.8600000000000003s"/><circle cx="206" cy="91" r="3.5" style="--delay:-2.99s"/><circle cx="253" cy="122" r="1.5" style="--delay:-3.12s"/><circle cx="70" cy="153" r="2.5" style="--delay:-3.25s"/><circle cx="117" cy="184" r="3.5" style="--delay:-3.38s"/><circle cx="164" cy="215" r="1.5" style="--delay:-3.5100000000000002s"/><circle cx="211" cy="246" r="2.5" style="--delay:-3.64s"/><circle cx="258" cy="57" r="3.5" style="--delay:-3.77s"/><circle cx="75" cy="88" r="1.5" style="--delay:-3.9000000000000004s"/><circle cx="122" cy="119" r="2.5" style="--delay:-4.03s"/><circle cx="169" cy="150" r="3.5" style="--delay:-4.16s"/><circle cx="216" cy="181" r="1.5" style="--delay:-4.29s"/><circle cx="263" cy="212" r="2.5" style="--delay:-4.42s"/><circle cx="80" cy="243" r="3.5" style="--delay:-4.55s"/><circle cx="127" cy="54" r="1.5" style="--delay:-4.68s"/><circle cx="174" cy="85" r="2.5" style="--delay:-4.8100000000000005s"/><circle cx="221" cy="116" r="3.5" style="--delay:-4.94s"/><circle cx="268" cy="147" r="1.5" style="--delay:-5.07s"/><circle cx="85" cy="178" r="2.5" style="--delay:-5.2s"/><circle cx="132" cy="209" r="3.5" style="--delay:-5.33s"/></g>
+        </g>
+        <path d="M67 119Q76 63 130 45" fill="none" stroke="#fff" opacity=".45" stroke-width="7" stroke-linecap="round"/>
+        <path d="M75 270H245L266 304Q160 335 54 304Z" fill="#8d6039"/><path d="M54 304Q160 333 266 304V324Q160 351 54 324Z" fill="#543b2b"/>
+        <text x="160" y="310" text-anchor="middle" fill="#f6dfac" font-family="Georgia" font-size="17">Für Kai</text>
+      </svg>
+    </button>
+    <p id="bottle-hint" role="status">Tippe auf die Schneekugel.</p>
+    <button id="bottle-scene-close" type="button">Zurück zum Kalender</button>
+  </section>
+  <article id="bottle-paper" tabindex="-1" hidden>
+    <header class="bottle-paper-top"><span>FLASCHENPOST · 2. DEZEMBER</span><button id="bottle-close" type="button" aria-label="Brief schließen" hidden>×</button></header>
+    <div class="bottle-letter-text">Kai,
+Wir sind seit 102 Tagen zusammen und diese Zeit war wunderschön mit dir. Auch wenn wir uns leider nicht so oft sehen können. Ich liebe jede Sekunde die ich mit dir verbringe und jedes mal wenn wir uns wieder verabschieden müssen bemerke ich das die Zeit mit dir viel zu schnell vergeht. 
+Ich liebe dich wirklich über alles und es vergeht kein Tag an dem ich nicht unendlich dankbar bin für mein glück, dich in meinem Leben zu haben. Wir haben schon sehr viele schöne Momente gemeinsam gehabt und ich bin mir zu 100% sicher das wir viele, viele weitere schöne Momente zusammen haben werden. Auch wenn wir mal streit haben sollten oder uns nicht einer Meinung sind, will ich das du weißt das egal was passiert, ich werde dich lieben. Du bist mein ein und alles, meine kleine Polonesische Prinzessin.
+Nicht nur mir bist du unheimlich wichtig. Auch meine Familie mag dich sehr. Zu Simon seinem Geburtstag hat die Mia mich gefragt wann sie dich wieder sieht. Ich hoffe nur das sie dich mir nicht wegnimmt dann.
+
+Wirklich danke das du in mein Leben gekommen bist und das du mich so liebst wie ich bin. Ich bin wirklich froh das ich dich habe. Und auch wenn ich nicht immer der beste Freund bin, vergiss nicht das ich mein bestes gebe für dich und leider auch nicht alles perfekt hin kriege. Aber ich werde immer alles geben damit du ein schönes und angenehmes Leben hast.
+Ich liebe dich mein Engel</div>
+    <div class="bottle-paper-end" aria-hidden="true">❦</div>
+  </article>
+</dialog>
+
+<button id="sound" aria-label="Musik einschalten" aria-pressed="false">♫ <span>Musik aus</span></button></main><script src="app.js?v=bottle-letter-2"></script></body></html>
