@@ -48,8 +48,7 @@
   function payload(e){
     const time=new Date(e.time);
     return {
-      _subject:'[Weihnachtswebsite TEST] '+e.type+' · Türchen '+e.day,
-      _template:'table',_captcha:'false',
+      subject:'[Weihnachtswebsite TEST] '+e.type+' · Türchen '+e.day,
       Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -74,12 +73,12 @@
           const timeout=setTimeout(()=>controller.abort(),15000);
           let status='uncertain';
           try{
-            const response=await fetch('https://formsubmit.co/ajax/2700noah@gmail.com',{
+            const response=await fetch('https://formspree.io/f/xgakgqdd',{
               method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
               body:JSON.stringify(payload(event)),signal:controller.signal
             });
             const data=await response.json();
-            status=response.ok&&(data.success===true||data.success==='true')?'accepted':'failed';
+            status=response.ok&&data.ok===true?'accepted':'failed';
           }catch{/* The service may already have accepted the request; keep uncertain separate. */}
           finally{clearTimeout(timeout);}
           await change(s=>{s.events[event.id].status=status;});
@@ -121,9 +120,9 @@
     const failed=events.some(e=>e.status==='failed');
     const pending=events.some(e=>e.status==='pending'||e.status==='sending');
     mail.textContent=error|| (uncertain?'Bei einer Benachrichtigung ist der Versand unklar. Erneutes Senden könnte eine doppelte E-Mail auslösen.':
-      failed?'Eine Benachrichtigung konnte nicht übermittelt werden. Bitte FormSubmit-Aktivierung prüfen.':
+      failed?'Eine Benachrichtigung konnte nicht übermittelt werden. Bitte Formspree-Einstellungen prüfen und erneut versuchen.':
       pending?'Benachrichtigung wartet auf Übermittlung'+(!navigator.onLine?' – du bist offline.':'.'):
-      events.length?'Benachrichtigungen an FormSubmit übergeben.':'');
+      events.length?'Benachrichtigungen an Formspree übergeben.':'');
     retry.hidden=!(uncertain||failed);retry.textContent=uncertain?'Trotzdem erneut senden':'Versand erneut versuchen';
     const w=s.wheel,button=$('#wheel-spin');
     button.disabled=!!w||entering||!!error||!navigator.locks;
