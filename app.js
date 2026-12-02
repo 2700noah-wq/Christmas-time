@@ -51,10 +51,12 @@ function refreshAdventWait(){
   if(!text)adventWaitingDay=null;
 }
 
-const adventOpened=new Set();
+const adventOpened=new Set(ChristmasTest.opened());
+let adventClickBusy=false;
 const adventDialog=$('#advent-dialog');
 $('#advent-doors').innerHTML=Array.from({length:24},(_,i)=>'<button type="button" class="advent-door" data-day="'+(i+1)+'"><strong>'+(i+1)+'</strong><span></span></button>').join('');
 function refreshAdventDoors(){
+  ChristmasTest.opened().forEach(day=>adventOpened.add(day));
   document.querySelectorAll('.advent-door').forEach(button=>{
     const day=Number(button.dataset.day),available=adventDoorAvailable(day),opened=available&&adventOpened.has(day);
     button.setAttribute('aria-disabled',String(!available));
@@ -74,9 +76,9 @@ $('#advent-launch').onclick=showAdventCalendar;
 const wallCalendar=$('#wall-advent-calendar');
 wallCalendar.style.cursor='pointer';
 wallCalendar.addEventListener('click',showAdventCalendar);
-$('#advent-doors').addEventListener('click',event=>{
+$('#advent-doors').addEventListener('click',async event=>{
   const button=event.target.closest('.advent-door');
-  if(!button||decemberLetterBusy||bottleBusy)return;
+  if(!button||decemberLetterBusy||bottleBusy||adventClickBusy)return;
   const day=Number(button.dataset.day);
   adventWaitingDay=null;
   refreshAdventDoors();
@@ -85,6 +87,12 @@ $('#advent-doors').addEventListener('click',event=>{
     refreshAdventWait();
     return;
   }
+  adventClickBusy=true;
+  const saved=await ChristmasTest.openDoor(day);
+  adventClickBusy=false;
+  if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
+  adventOpened.add(day);refreshAdventDoors();
+  if(day===3){void ChristmasTest.show(button);return;}
   if(day===1){openDecemberLetter(button);return;}
   if(day===2){openBottleDoor(button);return;}
   adventOpened.add(day);
@@ -221,3 +229,5 @@ bottleDialog.addEventListener('close',()=>{
   if(bottleOrigin)bottleOrigin.focus({preventScroll:true});
 });
 adventDialog.addEventListener('cancel',event=>{if(bottleBusy)event.preventDefault();});
+
+document.addEventListener('test-progress-changed',refreshAdventDoors);
