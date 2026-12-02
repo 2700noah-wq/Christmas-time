@@ -1,0 +1,190 @@
+/* Test-only persistent calendar, prize draw and notification outbox. */
+(() => {
+  'use strict';
+  const KEY='christmas-time-test-progress-2026-v1';
+  const LOCK=KEY+':state', MAIL_LOCK=KEY+':mail';
+  const prizes=['Eislaufdate-Gutschein','Kino-Date-Gutschein','Abendessen-Gutschein','20 Minuten Rückenmassage','Wunschdate','Lego- Set'];
+  const $=s=>document.querySelector(s);
+  let error='',flushBusy=false,finishTimer,animating=false,origin,entering=false;
+  function empty(){return {version:1,opened:{},wheel:null,events:{}};}
+  function read(){
+    const raw=localStorage.getItem(KEY);
+    if(raw===null)return empty();
+    const s=JSON.parse(raw);
+    if(!s||s.version!==1||!s.opened||!s.events||Array.isArray(s.opened)||Array.isArray(s.events))throw Error('Gespeicherter Fortschritt kann nicht gelesen werden.');
+    if(s.wheel&&(!Number.isInteger(s.wheel.index)||s.wheel.index<0||s.wheel.index>=6||!Number.isFinite(s.wheel.endsAt)))throw Error('Gespeicherter Gewinn kann nicht gelesen werden.');
+    return s;
+  }
+  function save(s){localStorage.setItem(KEY,JSON.stringify(s));}
+  function locked(name,fn){
+    if(!navigator.locks)return Promise.reject(Error('Bitte öffne die Testversion in einem aktuellen Browser, damit dein Gewinn sicher gespeichert werden kann.'));
+    return navigator.locks.request(name,fn);
+  }
+  async function change(fn){return locked(LOCK,()=>{const s=read();const value=fn(s);save(s);return value;});}
+  function report(e){error=e.message||'Speichern ist nicht möglich. Bitte erlaube Website-Daten in deinem Browser.';render();}
+  function makeEvent(id,day,type,time,prize){
+    return {id,day,type,time,prize:prize||'',status:'pending'};
+  }
+  async function openDoor(day){
+    try{
+      await change(s=>{
+        if(!s.opened[day]){
+          const time=new Date().toISOString();
+          s.opened[day]=time;
+          s.events['open-'+day]=makeEvent('open-'+day,day,'Türchen erstmals geöffnet',time);
+        }
+      });
+      error='';render();void flush();return true;
+    }catch(e){report(e);return false;}
+  }
+  function opened(){try{return Object.keys(read().opened).map(Number);}catch(e){report(e);return [];}}
+  // Rejection sampling avoids the tiny bias from taking an arbitrary uint32 modulo six.
+  function randomIndex(){
+    const value=new Uint32Array(1),limit=4294967292;
+    do{crypto.getRandomValues(value);}while(value[0]>=limit);
+    return value[0]%6;
+  }
+  function angle(index){return 1800+((360-index*60)%360);}
+  function payload(e){
+    const time=new Date(e.time);
+    return {
+      subject:'[Weihnachtswebsite TEST] '+e.type+' · Türchen '+e.day,
+      Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
+      Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
+      Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
+    };
+  }
+  async function flush(){
+    if(flushBusy||!navigator.onLine||!navigator.locks)return;
+    flushBusy=true;
+    try{
+      await locked(MAIL_LOCK,async()=>{
+        // A previous tab may have closed after sending. Do not silently duplicate that request.
+        await change(s=>Object.values(s.events).forEach(e=>{if(e.status==='sending')e.status='uncertain';}));
+        for(const candidate of Object.values(read().events).filter(e=>e.status==='pending')){
+          const event=await change(s=>{
+            const e=s.events[candidate.id];
+            if(!e||e.status!=='pending')return null;
+            e.status='sending';return {...e};
+          });
+          if(!event)continue;
+          render();
+          const controller=new AbortController();
+          const timeout=setTimeout(()=>controller.abort(),15000);
+          let status='uncertain';
+          try{
+            const response=await fetch('https://formspree.io/f/xgakgqdd',{
+              method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+              body:JSON.stringify(payload(event)),signal:controller.signal
+            });
+            const data=await response.json();
+            status=response.ok&&data.ok===true?'accepted':'failed';
+          }catch{/* The service may already have accepted the request; keep uncertain separate. */}
+          finally{clearTimeout(timeout);}
+          await change(s=>{s.events[event.id].status=status;});
+          render();
+        }
+      });
+    }catch(e){report(e);}finally{
+      flushBusy=false;
+      try{if(!error&&navigator.onLine&&Object.values(read().events).some(e=>e.status==='pending'))setTimeout(()=>void flush(),200);}catch{}
+    }
+  }
+  async function finish(){
+    try{
+      await change(s=>{
+        if(!s.wheel||Date.now()<s.wheel.endsAt)return;
+        s.wheel.status='done';
+        if(!s.events['win-3'])s.events['win-3']=makeEvent('win-3',3,'Glücksrad-Gewinn',new Date(s.wheel.endsAt).toISOString(),prizes[s.wheel.index]);
+      });
+      render();void flush();
+    }catch(e){report(e);}
+  }
+  function resume(){
+    clearTimeout(finishTimer);
+    try{
+      const w=read().wheel;
+      if(w&&w.status!=='done'){
+        const left=w.endsAt-Date.now();
+        if(left<=0)void finish();
+        else finishTimer=setTimeout(()=>void finish(),left+25);
+      }
+    }catch(e){report(e);}
+  }
+  function render(){
+    const mail=$('#test-mail-status'),retry=$('#test-mail-retry');
+    if(!mail)return;
+    let s;
+    try{s=read();}catch(e){mail.textContent=error||e.message;$('#wheel-spin').disabled=true;return;}
+    const events=Object.values(s.events),uncertain=events.some(e=>e.status==='uncertain');
+    const failed=events.some(e=>e.status==='failed');
+    const pending=events.some(e=>e.status==='pending'||e.status==='sending');
+    mail.textContent=error|| (uncertain?'Bei einer Benachrichtigung ist der Versand unklar. Erneutes Senden könnte eine doppelte E-Mail auslösen.':
+      failed?'Eine Benachrichtigung konnte nicht übermittelt werden. Bitte Formspree-Einstellungen prüfen und erneut versuchen.':
+      pending?'Benachrichtigung wartet auf Übermittlung'+(!navigator.onLine?' – du bist offline.':'.'):
+      events.length?'Benachrichtigungen an Formspree übergeben.':'');
+    retry.hidden=!(uncertain||failed);retry.textContent=uncertain?'Trotzdem erneut senden':'Versand erneut versuchen';
+    const w=s.wheel,button=$('#wheel-spin');
+    button.disabled=!!w||entering||!!error||!navigator.locks;
+    if(w){
+      if(!animating)$('#prize-wheel').style.transform='rotate('+angle(w.index)+'deg)';
+      $('#wheel-result').textContent=w.status==='done'?'Dein Gewinn: '+prizes[w.index]:'Dein Gewinn ist gespeichert. Das Rad dreht sich …';
+      $('#wheel-note').textContent='Dein einmaliger Dreh bleibt in diesem Browser gespeichert.';
+    }else{
+      $('#wheel-result').textContent='Sechs kleine Wünsche. Ein Gewinn für dich.';
+      $('#wheel-note').textContent='Du darfst einmal drehen. Jeder Gewinn hat die gleiche Chance.';
+    }
+    $('#wheel-error').textContent=error;
+  }
+  async function spin(){
+    if(animating||entering)return;
+    animating=true;$('#wheel-spin').disabled=true;
+    let draw;
+    try{
+      draw=await change(s=>{
+        if(s.wheel)return null;
+        const now=Date.now();
+        s.wheel={index:randomIndex(),startedAt:now,endsAt:now+3000,status:'spinning'};
+        return {...s.wheel};
+      });
+    }catch(e){animating=false;report(e);return;}
+    if(!draw){animating=false;render();resume();return;}
+    // The entire draw is durably written before animation or any network request.
+    render();resume();
+    const wheel=$('#prize-wheel'),rotation=angle(draw.index);
+    try{
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&wheel.animate){
+        const animation=wheel.animate([{transform:'rotate(0deg)'},{transform:'rotate('+rotation+'deg)'}],{duration:3000,easing:'cubic-bezier(.12,.72,.12,1)',fill:'forwards'});
+        try{await animation.finished;}finally{animation.cancel();}
+      }
+    }catch{/* Saved outcome is authoritative even when animation is interrupted. */}
+    finally{wheel.style.transform='rotate('+rotation+'deg)';animating=false;render();}
+  }
+  async function show(button){
+    if(entering||$('#casino-dialog').open)return;
+    origin=button;entering=true;
+    const rect=button.getBoundingClientRect(),dialog=$('#casino-dialog');
+    try{
+      dialog.showModal();render();
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&dialog.animate){
+        const a=dialog.animate([
+          {opacity:0,transform:'scale(.06)',transformOrigin:(rect.x+rect.width/2)+'px '+(rect.y+rect.height/2)+'px'},
+          {opacity:1,transform:'scale(1)',transformOrigin:(rect.x+rect.width/2)+'px '+(rect.y+rect.height/2)+'px'}
+        ],{duration:1400,easing:'cubic-bezier(.2,.7,.2,1)'});
+        try{await a.finished;}finally{a.cancel();}
+      }
+    }finally{entering=false;render();resume();$('#casino-close').focus({preventScroll:true});}
+  }
+  $('#wheel-spin').onclick=()=>void spin();
+  $('#casino-close').onclick=()=>$('#casino-dialog').close();
+  $('#casino-dialog').addEventListener('close',()=>{if(origin)origin.focus({preventScroll:true});});
+  $('#test-mail-retry').onclick=async()=>{
+    try{await change(s=>Object.values(s.events).forEach(e=>{if(e.status==='failed'||e.status==='uncertain')e.status='pending';}));void flush();}
+    catch(e){report(e);}
+  };
+  window.addEventListener('online',()=>void flush());
+  window.addEventListener('storage',e=>{if(e.key===KEY){render();resume();document.dispatchEvent(new Event('test-progress-changed'));}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();resume();void flush();}});
+  window.ChristmasTest={openDoor,opened,show,randomIndex};
+  render();resume();void flush();
+})();
