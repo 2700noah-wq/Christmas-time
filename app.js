@@ -51,12 +51,16 @@ function refreshAdventWait(){
   if(!text)adventWaitingDay=null;
 }
 
-const adventOpened=new Set(ChristmasCalendar.opened());
+function readAdventOpened(){
+  try{return window.ChristmasCalendar?.opened()||[];}
+  catch(error){console.error('Kalenderfortschritt konnte nicht gelesen werden.',error);return [];}
+}
+const adventOpened=new Set(readAdventOpened());
 let adventClickBusy=false;
 const adventDialog=$('#advent-dialog');
 $('#advent-doors').innerHTML=Array.from({length:24},(_,i)=>'<button type="button" class="advent-door" data-day="'+(i+1)+'"><strong>'+(i+1)+'</strong><span></span></button>').join('');
 function refreshAdventDoors(){
-  ChristmasCalendar.opened().forEach(day=>adventOpened.add(day));
+  readAdventOpened().forEach(day=>adventOpened.add(day));
   document.querySelectorAll('.advent-door').forEach(button=>{
     const day=Number(button.dataset.day),available=adventDoorAvailable(day),opened=available&&adventOpened.has(day);
     button.setAttribute('aria-disabled',String(!available));
@@ -68,9 +72,10 @@ function refreshAdventDoors(){
 }
 function showAdventCalendar(){
   adventWaitingDay=null;
-  refreshAdventDoors();
-  $('#advent-status').textContent='Wähle ein Türchen.';
   if(!adventDialog.open)adventDialog.showModal();
+  $('#advent-status').textContent='Wähle ein Türchen.';
+  try{refreshAdventDoors();}
+  catch(error){console.error(error);$('#advent-status').textContent='Der gespeicherte Fortschritt konnte nicht geladen werden. Bitte lade die Seite erneut; deine Daten werden nicht gelöscht.';}
 }
 $('#advent-launch').onclick=showAdventCalendar;
 const wallCalendar=$('#wall-advent-calendar');
@@ -88,11 +93,16 @@ $('#advent-doors').addEventListener('click',async event=>{
     return;
   }
   adventClickBusy=true;
-  const saved=await ChristmasCalendar.openDoor(day);
-  adventClickBusy=false;
+  let saved=false;
+  try{
+    if(!window.ChristmasCalendar)throw Error('Kalendersteuerung fehlt');
+    saved=await ChristmasCalendar.openDoor(day);
+  }catch(error){console.error(error);}
+  finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
   if(day===4){void ChristmasLoveBox.show(button);return;}
+  if(day===6){ChristmasIceDate.show(button);return;}
   if(day===3){void ChristmasCalendar.show(button);return;}
   if(day===1){openDecemberLetter(button);return;}
   if(day===2){openBottleDoor(button);return;}
