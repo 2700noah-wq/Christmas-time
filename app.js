@@ -92,6 +92,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   adventClickBusy=false;
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===6){ChristmasIceDate.show(button);return;}
   if(day===3){void ChristmasTest.show(button);return;}
   if(day===1){openDecemberLetter(button);return;}
   if(day===2){openBottleDoor(button);return;}
