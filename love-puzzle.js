@@ -27,7 +27,7 @@ Ich liebe dich über alles, mein Engel.`;
   }
   function frame(i,p){
     const unlocked=i===0||api.puzzleState()[i-1]?.completedAt;
-    return `<button class="lp-frame ${p?.completedAt?'lp-frame-done':''}" data-puzzle="${i}" ${unlocked?'':'disabled'}><span class="lp-photo"><img src="${image(i)}" alt="Unsere gemeinsame Erinnerung ${i+1}" loading="lazy">${unlocked?'':'<span class="lp-lock">Noch verschlossen</span>'}</span><strong>Puzzle ${i+1}</strong><span>${core.config(i).count} Teile · ${p?.completedAt?'Vollendet':unlocked?(p?.placed.length?'Fortsetzen':'Für dich bereit'):'Nach Puzzle '+i}</span></button>`;
+    return `<button class="lp-frame ${p?.completedAt?'lp-frame-done':''}" data-puzzle="${i}" ${unlocked?'':'disabled'}><span class="lp-photo"><img src="${image(i)}" alt="Unsere gemeinsame Erinnerung ${i+1}" loading="lazy">${unlocked?'':'<span class="lp-lock">Noch verschlossen</span>'}</span><strong>Puzzle ${i+1}</strong><span>${core.config(i).count} Teile · ${p?.completedAt?'Vollendet':unlocked?(p&&(Object.keys(core.positions(p)).length||p.elapsed)?'Fortsetzen':'Für dich bereit'):'Nach Puzzle '+i}</span></button>`;
   }
   async function saveTime(){
     if(mode!=='game'||!state||busy||document.hidden||!dialog.open)return;
@@ -51,43 +51,54 @@ Ich liebe dich über alles, mein Engel.`;
   function game(){
     const c=core.config(current),done=state.placed.length===c.count;
     if(done){completeView(false);return;}
-    content.innerHTML=`<div class="lp-game"><div class="lp-toolbar"><button data-gallery>Alle Bilder</button><strong>Puzzle ${current+1} · <span class="lp-count">${state.placed.length} von ${c.count} Teilen</span></strong><span class="lp-time">${duration(state.elapsed)}</span></div><p class="lp-instruction" role="status">Ziehe ein Teil an seinen Platz. Oder tippe ein Teil und dann seinen Platz im Bild an.</p><div class="lp-tools"><label>Vergrößern <input aria-label="Spielfeld vergrößern" type="range" min="1" max="2" step="0.25" value="${zoom}"></label><button data-preview aria-pressed="false">Bildhilfe</button></div><div class="lp-board-scroll"><div class="lp-board" style="--lp-cols:${c.cols};--lp-rows:${c.rows}"><img class="lp-guide" src="${image(current)}" alt="Vorlage"><div class="lp-targets">${Array.from({length:c.count},(_,id)=>`<button data-target="${id}" aria-label="Platz ${id+1}, Zeile ${Math.floor(id/c.cols)+1}, Spalte ${id%c.cols+1}"></button>`).join('')}</div><div class="lp-placed"></div></div></div><div class="lp-tray-panel"><div class="lp-tray-nav"><button data-prev aria-label="Vorherige Puzzleteile">‹</button><span class="lp-page"></span><button data-next aria-label="Nächste Puzzleteile">›</button></div><div class="lp-tray"></div><p class="lp-tray-note">Antippen oder ziehen · Das Bild lässt sich scrollen.</p></div></div>`;
+    content.innerHTML=`<div class="lp-game"><div class="lp-toolbar"><button data-gallery>Alle Bilder</button><strong>Puzzle ${current+1} · <span class="lp-count">${state.placed.length} von ${c.count} Teilen</span></strong><span class="lp-time">${duration(state.elapsed)}</span></div><p class="lp-instruction" role="status">Lege die Teile frei ins Bild. Nur passende Ausbuchtungen und Einbuchtungen verbinden sich. Antippen oder ziehen.</p><div class="lp-tools"><label>Vergrößern <input aria-label="Spielfeld vergrößern" type="range" min="1" max="2" step="0.25" value="${zoom}"></label><button data-preview aria-pressed="false">Bildhilfe</button><button data-return disabled>Teil zurücklegen</button></div><div class="lp-board-scroll"><div class="lp-board" style="--lp-cols:${c.cols};--lp-rows:${c.rows}"><img class="lp-guide" src="${image(current)}" alt="Vorlage"><div class="lp-targets">${Array.from({length:c.count},(_,id)=>`<button data-target="${id}" aria-label="Platz ${id+1}, Zeile ${Math.floor(id/c.cols)+1}, Spalte ${id%c.cols+1}"></button>`).join('')}</div><div class="lp-placed"></div></div></div><div class="lp-tray-panel"><div class="lp-tray-nav"><button data-prev aria-label="Vorherige Puzzleteile">‹</button><span class="lp-page"></span><button data-next aria-label="Nächste Puzzleteile">›</button></div><div class="lp-tray"></div><p class="lp-tray-note">Antippen oder ziehen · Das Bild lässt sich scrollen.</p></div></div>`;
     $('[data-gallery]').onclick=()=>void gallery();
     const board=$('.lp-board');
     $('.lp-tools input').oninput=e=>{zoom=Number(e.target.value);board.style.width=(100*zoom)+'%';};
     $('[data-preview]').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',String(on));board.classList.toggle('lp-show-guide',on);};
+    $('[data-return]').onclick=()=>void removeSelected();
     $('[data-prev]').onclick=()=>{page=Math.max(0,page-1);tray();};
     $('[data-next]').onclick=()=>{page++;tray();};
     $ ('.lp-targets').onclick=e=>{const b=e.target.closest('[data-target]');if(b&&selected!==null)void place(selected,Number(b.dataset.target));};
     renderPlaced();tray();
   }
   function renderPlaced(){
-    const c=core.config(current);$('.lp-count').textContent=state.placed.length+' von '+c.count+' Teilen';
-    $('.lp-placed').innerHTML=state.placed.map(id=>{
-      const x=id%c.cols*c.w,y=Math.floor(id/c.cols)*c.h;
-      return `<div class="lp-fixed" style="left:${(x-24)/c.width*100}%;top:${(y-24)/c.height*100}%;width:${(c.w+48)/c.width*100}%;height:${(c.h+48)/c.height*100}%">${piece(current,id)}</div>`;
+    const c=core.config(current),board=core.positions(state);
+    $('.lp-count').textContent=state.placed.length+' von '+c.count+' richtig · '+Object.keys(board).length+' gelegt';
+    $('.lp-placed').innerHTML=Object.entries(board).map(([key,slot])=>{
+      const id=Number(key),x=slot%c.cols*c.w,y=Math.floor(slot/c.cols)*c.h;
+      return `<button class="lp-fixed ${selected===id?'lp-selected':''}" data-piece="${id}" aria-label="Gelegtes Puzzleteil ${id+1}, Platz ${slot+1}" aria-pressed="${selected===id}" style="left:${x/c.width*100}%;top:${y/c.height*100}%;width:${c.w/c.width*100}%;height:${c.h/c.height*100}%"><span style="position:absolute;left:${-24/c.w*100}%;top:${-24/c.h*100}%;width:${(c.w+48)/c.w*100}%;height:${(c.h+48)/c.h*100}%">${piece(current,id)}</span></button>`;
     }).join('');
-    content.querySelectorAll('[data-target]').forEach(b=>{b.disabled=state.placed.includes(Number(b.dataset.target));});
+    content.querySelectorAll('[data-target]').forEach(b=>{b.disabled=Object.values(board).includes(Number(b.dataset.target));});
+  }
+  function selection(){
+    content.querySelectorAll('[data-piece]').forEach(b=>{const on=Number(b.dataset.piece)===selected;b.classList.toggle('lp-selected',on);b.setAttribute('aria-pressed',String(on));});
+    $('[data-return]').disabled=selected===null||core.positions(state)[selected]===undefined;
+  }
+  async function removeSelected(){
+    if(busy||selected===null)return;busy=true;
+    try{state=await api.puzzleAction(current,{type:'remove',id:selected,run:state.run});selected=null;renderPlaced();tray();announce('Das Teil liegt wieder in der Ablage.');clearError();}catch(e){fail(e);}finally{busy=false;}
   }
   function tray(){
     if(!$('.lp-tray'))return;
     const size=matchMedia('(max-width:700px)').matches?4:6;
-    const remaining=state.order.filter(id=>!state.placed.includes(id)),pages=Math.max(1,Math.ceil(remaining.length/size));page=Math.min(page,pages-1);
+    const remaining=state.order.filter(id=>core.positions(state)[id]===undefined),pages=Math.max(1,Math.ceil(remaining.length/size));page=Math.min(page,pages-1);
     $('.lp-page').textContent='Teileablage '+(page+1)+' / '+pages;
     $('[data-prev]').disabled=page===0;$('[data-next]').disabled=page===pages-1;
     $('.lp-tray').innerHTML=remaining.slice(page*size,page*size+size).map(id=>`<button class="lp-piece ${selected===id?'lp-selected':''}" data-piece="${id}" aria-label="Puzzleteil ${id+1}" aria-pressed="${selected===id}">${piece(current,id)}</button>`).join('');
     content.querySelectorAll('[data-piece]').forEach(b=>{
       b.onpointerdown=e=>pointerDown(e,Number(b.dataset.piece));
       b.onpointermove=pointerMove;b.onpointerup=pointerUp;b.onpointercancel=()=>{stopDrag();};
-      b.onclick=e=>{if(e.detail===0){selected=Number(b.dataset.piece);tray();announce('Teil gewählt. Wähle seinen Platz im Bild.');}};
+      b.onclick=e=>{if(e.detail===0){selected=Number(b.dataset.piece);selection();announce('Teil gewählt. Wähle einen freien Platz oder lege es zurück.');}};
     });
+    selection();
   }
   function announce(s){const el=$('.lp-instruction');if(el)el.textContent=s;}
   function pointerDown(e,id){
     if(busy||e.button!==0)return;stopDrag();selected=id;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag={id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false,ghost:null};
-    e.currentTarget.classList.add('lp-selected');
+    selection();
   }
   function pointerMove(e){
     if(!drag||drag.pointerId!==e.pointerId)return;
@@ -102,27 +113,32 @@ Ich liebe dich über alles, mein Engel.`;
   async function pointerUp(e){
     if(!drag||e.pointerId!==drag.pointerId)return;
     const d=drag;stopDrag();
-    if(!d.moved){tray();announce('Teil gewählt. Tippe auf seinen Platz im Bild.');return;}
+    if(!d.moved){selection();announce('Teil gewählt. Tippe auf einen freien Platz im Bild oder auf „Teil zurücklegen“.');return;}
     const r=$('.lp-board').getBoundingClientRect(),scroll=$('.lp-board-scroll').getBoundingClientRect();
-    if(e.clientX>=scroll.left&&e.clientX<=scroll.right&&e.clientY>=scroll.top&&e.clientY<=scroll.bottom&&core.target(current,d.id,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height))await place(d.id,d.id);
+    const c=core.config(current),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    const slot=Math.floor(y*c.rows)*c.cols+Math.floor(x*c.cols);
+    if(e.clientX>=scroll.left&&e.clientX<=scroll.right&&e.clientY>=scroll.top&&e.clientY<=scroll.bottom&&x>=0&&x<1&&y>=0&&y<1&&core.target(current,slot,x,y))await place(d.id,slot);
     else{
-      // Dropping on another tray slot changes the persistent tray arrangement.
-      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-piece]');
-      if(target){const order=[...state.order],a=order.indexOf(d.id),b=order.indexOf(Number(target.dataset.piece));[order[a],order[b]]=[order[b],order[a]];try{state=await api.puzzleAction(current,{type:'order',run:state.run,order});}catch(err){fail(err);}}
-      tray();announce('Dieses Teil gehört an einen anderen Platz. Versuch es noch einmal.');
+      const panel=$('.lp-tray-panel').getBoundingClientRect();
+      if(core.positions(state)[d.id]!==undefined&&e.clientX>=panel.left&&e.clientX<=panel.right&&e.clientY>=panel.top&&e.clientY<=panel.bottom){selected=d.id;await removeSelected();return;}
+      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.lp-tray [data-piece]');
+      if(target&&core.positions(state)[d.id]===undefined){const order=[...state.order],a=order.indexOf(d.id),b=order.indexOf(Number(target.dataset.piece));[order[a],order[b]]=[order[b],order[a]];try{state=await api.puzzleAction(current,{type:'order',run:state.run,order});}catch(err){fail(err);}}
+      tray();announce('Lege das Teil in ein freies Feld oder zurück in die Ablage.');
     }
   }
   async function place(id,target){
-    if(busy||state.placed.includes(id))return;
-    if(id!==target){announce('Fast! Dieses Teil gehört an einen anderen Platz.');return;}
+    if(busy)return;
+    const reason=core.fit(current,core.positions(state),id,target);
+    if(reason){announce(reason);selection();return;}
     busy=true;clearError();
     try{
       const now=performance.now(),seconds=lastTick?Math.min((now-lastTick)/1000,3):0;lastTick=now;
-      state=await api.puzzleAction(current,{type:'place',id,run:state.run,seconds});selected=null;
-      const rect=$(`[data-target="${id}"]`).getBoundingClientRect();spark(rect.left+rect.width/2,rect.top+rect.height/2,false);
-      if(state.placed.length===core.config(current).count)completeView(true);else{renderPlaced();tray();announce('Ein kleines Stück mehr von uns.');}
+      state=await api.puzzleAction(current,{type:'place',id,slot:target,run:state.run,seconds});selected=null;
+      const rect=$(`[data-target="${target}"]`).getBoundingClientRect();spark(rect.left+rect.width/2,rect.top+rect.height/2,false);
+      if(state.placed.length===core.config(current).count)completeView(true);else{renderPlaced();tray();announce('Die Form passt. Du kannst jedes Teil wieder aufnehmen und verschieben.');}
     }catch(e){fail(e);}finally{busy=false;}
   }
+
   function spark(x,y,hearts){
     if(reduced())return;
     for(let i=0;i<(hearts?28:10);i++){

@@ -15,6 +15,35 @@ const wait=async()=>{for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,5));
 const api=ctx.ChristmasTest,core=ctx.LovePuzzleCore;
 assert.deepEqual(Array.from({length:5},(_,i)=>core.config(i).count),[16,25,35,50,55]);
 for(let i=0;i<5;i++){const c=core.config(i);for(let id=0;id<c.count;id++){assert(core.path(i,id).endsWith(' Z'));assert(core.target(i,id,(id%c.cols+.5)/c.cols,(Math.floor(id/c.cols)+.5)/c.rows));assert(!core.target(i,id,-1,-1));}}
+// Physical placement: shape compatibility, not the photograph, controls placement.
+for(let index=0;index<5;index++){
+ const c=core.config(index);
+ for(let id=0;id<c.count;id++){
+  const edges=core.edges(index,id);
+  if(id%c.cols<c.cols-1)assert.equal(edges[1]+core.edges(index,id+1)[3],0);
+  if(id+c.cols<c.count)assert.equal(edges[2]+core.edges(index,id+c.cols)[0],0);
+ }
+}
+let physical=await api.puzzleAction(0,{type:'open'});
+// A corner can be parked in an interior empty space, then removed.
+physical=await api.puzzleAction(0,{type:'place',id:0,slot:5,run:physical.run});
+assert.equal(physical.board[0],5);assert.equal(physical.placed.length,0);
+assert.equal(api.puzzleState()[0].board[0],5);
+await assert.rejects(api.puzzleAction(0,{type:'place',id:1,slot:5,run:physical.run}));
+await api.puzzleAction(0,{type:'remove',id:0,run:physical.run});
+assert.equal(Object.keys(api.puzzleState()[0].board).length,0);
+// Exhaustively compare proposed neighbors with their rendered edge polarity.
+for(let a=0;a<16;a++)for(let b=0;b<16;b++)if(a!==b){
+ const ea=core.edges(0,a)[1],eb=core.edges(0,b)[3];
+ assert.equal(core.fit(0,{[a]:5},b,6)==='',ea!==0&&eb!==0&&ea+eb===0);
+}
+// Migrate the previous version's already-correct pieces without losing time or events.
+let legacy=JSON.parse(values.get(KEY));legacy.puzzles[0].placed=[5];delete legacy.puzzles[0].board;legacy.puzzles[0].elapsed=17;values.set(KEY,JSON.stringify(legacy));
+physical=await api.puzzleAction(0,{type:'open'});assert.equal(physical.board[5],5);assert.equal(physical.elapsed,17);
+physical=await api.puzzleAction(0,{type:'place',id:5,slot:6,run:physical.run});assert.equal(physical.board[5],6);assert.equal(physical.placed.length,0);
+await api.puzzleAction(0,{type:'remove',id:5,run:physical.run});
+legacy=JSON.parse(values.get(KEY));legacy.puzzles[0].elapsed=0;values.set(KEY,JSON.stringify(legacy));
+
 await assert.rejects(api.puzzleAction(1,{type:'open'}));
 await api.openDoor(7);await api.openDoor(7);await wait();assert.equal(sent.length,1);
 let p=await api.puzzleAction(0,{type:'open'});const order=p.order.join(',');
@@ -42,5 +71,5 @@ for(let d=1;d<=24;d++)await ctx.ChristmasTest.openDoor(d);
 for(let i=0;i<5;i++){p=await ctx.ChristmasTest.puzzleAction(i,{type:'open'});for(let id=0;id<core.config(i).count;id++)await ctx.ChristmasTest.puzzleAction(i,{type:'place',run:p.run,id});}
 await wait();assert.equal(sent.length,7);assert(Object.values(JSON.parse(values.get(KEY)).events).every(e=>e.status==='suppressed'));
 await ctx.ChristmasTest.setAdmin(false);await wait();assert.equal(sent.length,7);
-console.log('PASS: counts, geometry targets, sequential unlock, persistence, time, six first notifications, replay deduplication, concurrent opening, existing state preservation, admin suppression across 24 doors and 5 puzzles.');
+console.log('PASS: wrong-position placement, four-edge compatibility, occupied-slot rejection, movable correct pieces, removal, legacy migration, counts, geometry targets, sequential unlock, persistence, time, six first notifications, replay deduplication, concurrent opening, existing state preservation, admin suppression across 24 doors and 5 puzzles.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -202,14 +202,20 @@
       const count=LovePuzzleCore.config(index).count;
       let p=s.puzzles[index];
       if(!p)p=s.puzzles[index]={placed:[],order:LovePuzzleCore.shuffle(count),elapsed:0,run:crypto.randomUUID()};
+      p.board=LovePuzzleCore.positions(p);
       if(action.type==='restart'){
         if(!p.completedAt)throw Error('Dieses Puzzle ist noch nicht abgeschlossen.');
-        p.placed=[];p.order=LovePuzzleCore.shuffle(count);p.elapsed=0;p.run=crypto.randomUUID();
+        p.placed=[];p.board={};p.order=LovePuzzleCore.shuffle(count);p.elapsed=0;p.run=crypto.randomUUID();
       }else if(!action.run||action.run===p.run){
         if(p.placed.length<count&&Number.isFinite(action.seconds))p.elapsed+=Math.max(0,Math.min(action.seconds,30));
         if(action.type==='order'&&Array.isArray(action.order)&&action.order.length===count&&new Set(action.order).size===count&&action.order.every(n=>Number.isInteger(n)&&n>=0&&n<count))p.order=action.order;
-        if(action.type==='place'&&Number.isInteger(action.id)&&action.id>=0&&action.id<count&&!p.placed.includes(action.id)){
-          p.placed.push(action.id);
+        if(action.type==='remove'){delete p.board[action.id];p.placed=Object.keys(p.board).map(Number).filter(id=>p.board[id]===id);}
+        if(action.type==='place'){
+          const slot=action.slot??action.id;
+          const reason=LovePuzzleCore.fit(index,p.board,action.id,slot);
+          if(reason)throw Error(reason);
+          p.board[action.id]=slot;
+          p.placed=Object.keys(p.board).map(Number).filter(id=>p.board[id]===id);
           if(p.placed.length===count&&!p.completedAt){
             p.completedAt=new Date().toISOString();p.completionTime=p.elapsed;
             const id='puzzle-7-'+(index+1);
