@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const KEY='christmas-time-test-progress-2026-v1';
+  const ADMIN_KEY='christmas-time-test-admin-v1';
+  const isAdmin=()=>localStorage.getItem(ADMIN_KEY)==='true';
   const LOCK=KEY+':state', MAIL_LOCK=KEY+':mail';
   const prizes=['Eislaufdate-Gutschein','Kino-Date-Gutschein','Abendessen-Gutschein','20 Minuten Rückenmassage','Wunschdate','Lego- Set'];
   const $=s=>document.querySelector(s);
@@ -23,7 +25,7 @@
   async function change(fn){return locked(LOCK,()=>{const s=read();const value=fn(s);save(s);return value;});}
   function report(e){error=e.message||'Speichern ist nicht möglich. Bitte erlaube Website-Daten in deinem Browser.';render();}
   function makeEvent(id,day,type,time,prize){
-    return {id,day,type,time,prize:prize||'',status:'pending'};
+    return {id,day,type,time,prize:prize||'',status:isAdmin()?'suppressed':'pending'};
   }
   async function openDoor(day){
     try{
@@ -48,14 +50,15 @@
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:'[Weihnachtswebsite TEST] '+e.type+' · Türchen '+e.day,
+      subject:e.puzzle?'[TEST] Weihnachtswebsite – Puzzle '+e.puzzle+' abgeschlossen':'[TEST] Weihnachtswebsite – '+e.type+' · Türchen '+e.day,
+      ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
     };
   }
   async function flush(){
-    if(flushBusy||!navigator.onLine||!navigator.locks)return;
+    if(flushBusy||isAdmin()||!navigator.onLine||!navigator.locks)return;
     flushBusy=true;
     try{
       await locked(MAIL_LOCK,async()=>{
@@ -64,7 +67,7 @@
         for(const candidate of Object.values(read().events).filter(e=>e.status==='pending')){
           const event=await change(s=>{
             const e=s.events[candidate.id];
-            if(!e||e.status!=='pending')return null;
+            if(!e||e.status!=='pending'||isAdmin())return null;
             e.status='sending';return {...e};
           });
           if(!event)continue;
@@ -87,7 +90,7 @@
       });
     }catch(e){report(e);}finally{
       flushBusy=false;
-      try{if(!error&&navigator.onLine&&Object.values(read().events).some(e=>e.status==='pending'))setTimeout(()=>void flush(),200);}catch{}
+      try{if(!error&&!isAdmin()&&navigator.onLine&&Object.values(read().events).some(e=>e.status==='pending'))setTimeout(()=>void flush(),200);}catch{}
     }
   }
   async function finish(){
@@ -119,11 +122,11 @@
     const events=Object.values(s.events),uncertain=events.some(e=>e.status==='uncertain');
     const failed=events.some(e=>e.status==='failed');
     const pending=events.some(e=>e.status==='pending'||e.status==='sending');
-    mail.textContent=error|| (uncertain?'Bei einer Benachrichtigung ist der Versand unklar. Erneutes Senden könnte eine doppelte E-Mail auslösen.':
+    mail.textContent=isAdmin()?'Adminmodus: Benachrichtigungen sind ausgeschaltet.':error|| (uncertain?'Bei einer Benachrichtigung ist der Versand unklar. Erneutes Senden könnte eine doppelte E-Mail auslösen.':
       failed?'Eine Benachrichtigung konnte nicht übermittelt werden. Bitte Formspree-Einstellungen prüfen und erneut versuchen.':
       pending?'Benachrichtigung wartet auf Übermittlung'+(!navigator.onLine?' – du bist offline.':'.'):
       events.length?'Benachrichtigungen an Formspree übergeben.':'');
-    retry.hidden=!(uncertain||failed);retry.textContent=uncertain?'Trotzdem erneut senden':'Versand erneut versuchen';
+    retry.hidden=isAdmin()||!(uncertain||failed);retry.textContent=uncertain?'Trotzdem erneut senden':'Versand erneut versuchen';
     const w=s.wheel,button=$('#wheel-spin');
     button.disabled=!!w||entering||!!error||!navigator.locks;
     if(w){
@@ -185,6 +188,39 @@
   window.addEventListener('online',()=>void flush());
   window.addEventListener('storage',e=>{if(e.key===KEY){render();resume();document.dispatchEvent(new Event('test-progress-changed'));}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();resume();void flush();}});
-  window.ChristmasTest={openDoor,opened,show,randomIndex};
+  async function setAdmin(enabled){
+    localStorage.setItem(ADMIN_KEY,String(enabled));
+    if(enabled)await change(s=>Object.values(s.events).forEach(e=>{if(['pending','failed','uncertain'].includes(e.status))e.status='suppressed';}));
+    render();document.dispatchEvent(new Event('test-admin-changed'));if(!enabled)void flush();
+  }
+  function puzzleState(){return read().puzzles||[];}
+  async function puzzleAction(index,action){
+    if(!Number.isInteger(index)||index<0||index>4)throw Error('Ungültiges Puzzle.');
+    const result=await change(s=>{
+      s.puzzles=s.puzzles||[];
+      if(index>0&&!s.puzzles[index-1]?.completedAt)throw Error('Schließe zuerst das vorherige Puzzle ab.');
+      const count=LovePuzzleCore.config(index).count;
+      let p=s.puzzles[index];
+      if(!p)p=s.puzzles[index]={placed:[],order:LovePuzzleCore.shuffle(count),elapsed:0,run:crypto.randomUUID()};
+      if(action.type==='restart'){
+        if(!p.completedAt)throw Error('Dieses Puzzle ist noch nicht abgeschlossen.');
+        p.placed=[];p.order=LovePuzzleCore.shuffle(count);p.elapsed=0;p.run=crypto.randomUUID();
+      }else if(!action.run||action.run===p.run){
+        if(p.placed.length<count&&Number.isFinite(action.seconds))p.elapsed+=Math.max(0,Math.min(action.seconds,30));
+        if(action.type==='order'&&Array.isArray(action.order)&&action.order.length===count&&new Set(action.order).size===count&&action.order.every(n=>Number.isInteger(n)&&n>=0&&n<count))p.order=action.order;
+        if(action.type==='place'&&Number.isInteger(action.id)&&action.id>=0&&action.id<count&&!p.placed.includes(action.id)){
+          p.placed.push(action.id);
+          if(p.placed.length===count&&!p.completedAt){
+            p.completedAt=new Date().toISOString();p.completionTime=p.elapsed;
+            const id='puzzle-7-'+(index+1);
+            s.events[id]={...makeEvent(id,7,'Puzzle erfolgreich abgeschlossen',p.completedAt),puzzle:index+1,count,elapsed:p.elapsed};
+          }
+        }
+      }
+      return JSON.parse(JSON.stringify(p));
+    });
+    render();void flush();return result;
+  }
+  window.ChristmasTest={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
   render();resume();void flush();
 })();

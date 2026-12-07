@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=wheel-3-1"><link rel="stylesheet" href="ice-date.css?v=door6-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=wheel-3-1"><link rel="stylesheet" href="ice-date.css?v=door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-1"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -92,6 +92,8 @@ Ich liebe dich mein Engel</div>
 (() => {
   'use strict';
   const KEY='christmas-time-test-progress-2026-v1';
+  const ADMIN_KEY='christmas-time-test-admin-v1';
+  const isAdmin=()=>localStorage.getItem(ADMIN_KEY)==='true';
   const LOCK=KEY+':state', MAIL_LOCK=KEY+':mail';
   const prizes=['Eislaufdate-Gutschein','Kino-Date-Gutschein','Abendessen-Gutschein','20 Minuten Rückenmassage','Wunschdate','Lego- Set'];
   const $=s=>document.querySelector(s);
@@ -113,7 +115,7 @@ Ich liebe dich mein Engel</div>
   async function change(fn){return locked(LOCK,()=>{const s=read();const value=fn(s);save(s);return value;});}
   function report(e){error=e.message||'Speichern ist nicht möglich. Bitte erlaube Website-Daten in deinem Browser.';render();}
   function makeEvent(id,day,type,time,prize){
-    return {id,day,type,time,prize:prize||'',status:'pending'};
+    return {id,day,type,time,prize:prize||'',status:isAdmin()?'suppressed':'pending'};
   }
   async function openDoor(day){
     try{
@@ -138,14 +140,15 @@ Ich liebe dich mein Engel</div>
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:'[Weihnachtswebsite TEST] '+e.type+' · Türchen '+e.day,
+      subject:e.puzzle?'[TEST] Weihnachtswebsite – Puzzle '+e.puzzle+' abgeschlossen':'[TEST] Weihnachtswebsite – '+e.type+' · Türchen '+e.day,
+      ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
     };
   }
   async function flush(){
-    if(flushBusy||!navigator.onLine||!navigator.locks)return;
+    if(flushBusy||isAdmin()||!navigator.onLine||!navigator.locks)return;
     flushBusy=true;
     try{
       await locked(MAIL_LOCK,async()=>{
@@ -154,7 +157,7 @@ Ich liebe dich mein Engel</div>
         for(const candidate of Object.values(read().events).filter(e=>e.status==='pending')){
           const event=await change(s=>{
             const e=s.events[candidate.id];
-            if(!e||e.status!=='pending')return null;
+            if(!e||e.status!=='pending'||isAdmin())return null;
             e.status='sending';return {...e};
           });
           if(!event)continue;
@@ -177,7 +180,7 @@ Ich liebe dich mein Engel</div>
       });
     }catch(e){report(e);}finally{
       flushBusy=false;
-      try{if(!error&&navigator.onLine&&Object.values(read().events).some(e=>e.status==='pending'))setTimeout(()=>void flush(),200);}catch{}
+      try{if(!error&&!isAdmin()&&navigator.onLine&&Object.values(read().events).some(e=>e.status==='pending'))setTimeout(()=>void flush(),200);}catch{}
     }
   }
   async function finish(){
@@ -209,11 +212,11 @@ Ich liebe dich mein Engel</div>
     const events=Object.values(s.events),uncertain=events.some(e=>e.status==='uncertain');
     const failed=events.some(e=>e.status==='failed');
     const pending=events.some(e=>e.status==='pending'||e.status==='sending');
-    mail.textContent=error|| (uncertain?'Bei einer Benachrichtigung ist der Versand unklar. Erneutes Senden könnte eine doppelte E-Mail auslösen.':
+    mail.textContent=isAdmin()?'Adminmodus: Benachrichtigungen sind ausgeschaltet.':error|| (uncertain?'Bei einer Benachrichtigung ist der Versand unklar. Erneutes Senden könnte eine doppelte E-Mail auslösen.':
       failed?'Eine Benachrichtigung konnte nicht übermittelt werden. Bitte Formspree-Einstellungen prüfen und erneut versuchen.':
       pending?'Benachrichtigung wartet auf Übermittlung'+(!navigator.onLine?' – du bist offline.':'.'):
       events.length?'Benachrichtigungen an Formspree übergeben.':'');
-    retry.hidden=!(uncertain||failed);retry.textContent=uncertain?'Trotzdem erneut senden':'Versand erneut versuchen';
+    retry.hidden=isAdmin()||!(uncertain||failed);retry.textContent=uncertain?'Trotzdem erneut senden':'Versand erneut versuchen';
     const w=s.wheel,button=$('#wheel-spin');
     button.disabled=!!w||entering||!!error||!navigator.locks;
     if(w){
@@ -275,8 +278,237 @@ Ich liebe dich mein Engel</div>
   window.addEventListener('online',()=>void flush());
   window.addEventListener('storage',e=>{if(e.key===KEY){render();resume();document.dispatchEvent(new Event('test-progress-changed'));}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();resume();void flush();}});
-  window.ChristmasTest={openDoor,opened,show,randomIndex};
+  async function setAdmin(enabled){
+    localStorage.setItem(ADMIN_KEY,String(enabled));
+    if(enabled)await change(s=>Object.values(s.events).forEach(e=>{if(['pending','failed','uncertain'].includes(e.status))e.status='suppressed';}));
+    render();document.dispatchEvent(new Event('test-admin-changed'));if(!enabled)void flush();
+  }
+  function puzzleState(){return read().puzzles||[];}
+  async function puzzleAction(index,action){
+    if(!Number.isInteger(index)||index<0||index>4)throw Error('Ungültiges Puzzle.');
+    const result=await change(s=>{
+      s.puzzles=s.puzzles||[];
+      if(index>0&&!s.puzzles[index-1]?.completedAt)throw Error('Schließe zuerst das vorherige Puzzle ab.');
+      const count=LovePuzzleCore.config(index).count;
+      let p=s.puzzles[index];
+      if(!p)p=s.puzzles[index]={placed:[],order:LovePuzzleCore.shuffle(count),elapsed:0,run:crypto.randomUUID()};
+      if(action.type==='restart'){
+        if(!p.completedAt)throw Error('Dieses Puzzle ist noch nicht abgeschlossen.');
+        p.placed=[];p.order=LovePuzzleCore.shuffle(count);p.elapsed=0;p.run=crypto.randomUUID();
+      }else if(!action.run||action.run===p.run){
+        if(p.placed.length<count&&Number.isFinite(action.seconds))p.elapsed+=Math.max(0,Math.min(action.seconds,30));
+        if(action.type==='order'&&Array.isArray(action.order)&&action.order.length===count&&new Set(action.order).size===count&&action.order.every(n=>Number.isInteger(n)&&n>=0&&n<count))p.order=action.order;
+        if(action.type==='place'&&Number.isInteger(action.id)&&action.id>=0&&action.id<count&&!p.placed.includes(action.id)){
+          p.placed.push(action.id);
+          if(p.placed.length===count&&!p.completedAt){
+            p.completedAt=new Date().toISOString();p.completionTime=p.elapsed;
+            const id='puzzle-7-'+(index+1);
+            s.events[id]={...makeEvent(id,7,'Puzzle erfolgreich abgeschlossen',p.completedAt),puzzle:index+1,count,elapsed:p.elapsed};
+          }
+        }
+      }
+      return JSON.parse(JSON.stringify(p));
+    });
+    render();void flush();return result;
+  }
+  window.ChristmasTest={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
   render();resume();void flush();
+})();
+
+;
+/* Door 7: shared, deterministic jigsaw geometry. */
+(() => {
+  'use strict';
+  const grids=[[4,4],[5,5],[5,7],[5,10],[5,11]];
+  function config(index){const [cols,rows]=grids[index];return {cols,rows,count:cols*rows,w:100,h:100*cols*16/(rows*9),width:cols*100,height:cols*100*16/9};}
+  function edgeSign(a,b){return ((a*17+b*31)%3===0)?-1:1;}
+  function path(index,id){
+    const c=config(index),x=id%c.cols*c.w,y=Math.floor(id/c.cols)*c.h,r=Math.floor(id/c.cols),col=id%c.cols;
+    let d=`M ${x} ${y}`;
+    function side(sx,sy,dx,dy,sign){
+      const len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,depth=Math.min(c.w,c.h)*.22*sign;
+      const p=(t,n=0)=>`${sx+dx*t+nx*n} ${sy+dy*t+ny*n}`;
+      if(!sign){d+=` L ${p(1)}`;return;}
+      d+=` L ${p(.35)} C ${p(.46)} ${p(.32,depth)} ${p(.5,depth)} C ${p(.68,depth)} ${p(.54)} ${p(.65)} L ${p(1)}`;
+    }
+    side(x,y,c.w,0,r===0?0:edgeSign(col,r));
+    side(x+c.w,y,0,c.h,col===c.cols-1?0:edgeSign(col+1,r));
+    side(x+c.w,y+c.h,-c.w,0,r===c.rows-1?0:-edgeSign(col,r+1));
+    side(x,y+c.h,0,-c.h,col===0?0:-edgeSign(col,r));
+    return d+' Z';
+  }
+  function shuffle(n){const a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+  function target(index,id,x,y){const c=config(index);return Math.abs(x-(id%c.cols+.5)/c.cols)<=.46/c.cols&&Math.abs(y-(Math.floor(id/c.cols)+.5)/c.rows)<=.46/c.rows;}
+  window.LovePuzzleCore={config,path,shuffle,target};
+})();
+
+;
+/* Door 7 is isolated from existing gifts; persistence and mail use the shared outbox. */
+(() => {
+  'use strict';
+  const core=window.LovePuzzleCore,api=window.ChristmasTest;
+  const letter=`Meine liebe Polonesische Prinzessin,
+
+so wie jedes einzelne Puzzleteil seinen Platz in diesem Bild hat, hast auch du deinen ganz besonderen Platz in meinem Leben.
+
+Ich bin unglaublich froh, dich kennengelernt zu haben, und freue mich auf all die schönen Erinnerungen, die wir noch gemeinsam sammeln werden.
+
+Und auch wenn wir bereits viele schöne Momente miteinander hatten, hoffe ich, dass wir gerade erst am Anfang unserer gemeinsamen Geschichte stehen.
+
+Ich liebe dich über alles, mein Engel.`;
+  const dialog=document.createElement('dialog');dialog.id='love-puzzle-dialog';dialog.setAttribute('aria-labelledby','lp-title');
+  dialog.innerHTML=`<div class="lp-room"><div class="lp-stars" aria-hidden="true"></div><div class="lp-garland" aria-hidden="true">✦ · ✦ · ✦ · ✦ · ✦</div><header class="lp-heading"><span class="lp-eyebrow">7. Dezember · Ein Stück von uns</span><h2 id="lp-title">Das Puzzle unserer Liebe</h2><p>Fünf Erinnerungen. Stück für Stück näher bei dir.</p><button class="lp-close" aria-label="Zurück zum Adventskalender">×</button></header><div class="lp-decor" aria-hidden="true"><i class="lp-candle"></i><i class="lp-rose"></i><i class="lp-candle"></i></div><div class="lp-content"></div><p class="lp-error" role="alert"></p><div class="lp-sparks" aria-hidden="true"></div></div>`;
+  document.body.append(dialog);
+  const $=s=>dialog.querySelector(s),content=$('.lp-content');
+  let current=-1,state=null,selected=null,page=0,busy=false,origin,uid=0,lastTick=0,zoom=1,drag=null,mode='gallery',timer;
+  const image=i=>'assets/puzzle-'+(i+1)+'.jpg';
+  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fail(e){$('.lp-error').textContent=e.message||'Dein Fortschritt konnte nicht gespeichert werden. Bitte versuche es erneut.';}
+  function clearError(){$('.lp-error').textContent='';}
+  function duration(n){return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');}
+  function piece(index,id,cls=''){
+    const c=core.config(index),x=id%c.cols*c.w,y=Math.floor(id/c.cols)*c.h,pad=24,clip='lp-clip-'+(++uid);
+    return `<svg class="${cls}" viewBox="${x-pad} ${y-pad} ${c.w+2*pad} ${c.h+2*pad}" aria-hidden="true"><defs><clipPath id="${clip}"><path d="${core.path(index,id)}"/></clipPath></defs><image href="${image(index)}" width="${c.width}" height="${c.height}" clip-path="url(#${clip})"/><path class="lp-edge" d="${core.path(index,id)}"/></svg>`;
+  }
+  function frame(i,p){
+    const unlocked=i===0||api.puzzleState()[i-1]?.completedAt;
+    return `<button class="lp-frame ${p?.completedAt?'lp-frame-done':''}" data-puzzle="${i}" ${unlocked?'':'disabled'}><span class="lp-photo"><img src="${image(i)}" alt="Unsere gemeinsame Erinnerung ${i+1}" loading="lazy">${unlocked?'':'<span class="lp-lock">Noch verschlossen</span>'}</span><strong>Puzzle ${i+1}</strong><span>${core.config(i).count} Teile · ${p?.completedAt?'Vollendet':unlocked?(p?.placed.length?'Fortsetzen':'Für dich bereit'):'Nach Puzzle '+i}</span></button>`;
+  }
+  async function saveTime(){
+    if(mode!=='game'||!state||busy||document.hidden||!dialog.open)return;
+    const now=performance.now(),seconds=lastTick?Math.min((now-lastTick)/1000,3):0;lastTick=now;
+    if(!seconds||state.placed.length===core.config(current).count)return;
+    const idx=current,run=state.run;
+    try{const p=await api.puzzleAction(idx,{type:'time',seconds,run});if(current===idx&&state?.run===run){state=p;const el=$('.lp-time');if(el)el.textContent=duration(p.elapsed);}}catch(e){fail(e);}
+  }
+  function stopDrag(){if(drag?.ghost)drag.ghost.remove();drag=null;}
+  async function gallery(){
+    await saveTime();stopDrag();current=-1;state=null;mode='gallery';selected=null;
+    const states=api.puzzleState();content.innerHTML=`<div class="lp-gallery">${Array.from({length:5},(_,i)=>frame(i,states[i])).join('')}</div><p class="lp-hint">Jede fertige Erinnerung öffnet den nächsten Bilderrahmen.<br>Dein Fortschritt bleibt in diesem Browser erhalten.</p>${states.filter(p=>p?.completedAt).length===5?'<button class="lp-primary" data-finale>Unser gemeinsamer Abschluss</button>':''}`;
+    content.querySelectorAll('[data-puzzle]').forEach(b=>b.onclick=()=>void open(Number(b.dataset.puzzle)));
+    const finaleButton=$('[data-finale]');if(finaleButton)finaleButton.onclick=finale;
+  }
+  async function open(index,restart=false){
+    if(busy)return;busy=true;clearError();
+    try{state=await api.puzzleAction(index,{type:restart?'restart':'open'});current=index;selected=null;page=0;zoom=1;mode='game';lastTick=performance.now();game();$('.lp-game')?.scrollIntoView({block:'start'});}
+    catch(e){fail(e);}finally{busy=false;}
+  }
+  function game(){
+    const c=core.config(current),done=state.placed.length===c.count;
+    if(done){completeView(false);return;}
+    content.innerHTML=`<div class="lp-game"><div class="lp-toolbar"><button data-gallery>Alle Bilder</button><strong>Puzzle ${current+1} · <span class="lp-count">${state.placed.length} von ${c.count} Teilen</span></strong><span class="lp-time">${duration(state.elapsed)}</span></div><p class="lp-instruction" role="status">Ziehe ein Teil an seinen Platz. Oder tippe ein Teil und dann seinen Platz im Bild an.</p><div class="lp-tools"><label>Vergrößern <input aria-label="Spielfeld vergrößern" type="range" min="1" max="2" step="0.25" value="${zoom}"></label><button data-preview aria-pressed="false">Bildhilfe</button></div><div class="lp-board-scroll"><div class="lp-board" style="--lp-cols:${c.cols};--lp-rows:${c.rows}"><img class="lp-guide" src="${image(current)}" alt="Vorlage"><div class="lp-targets">${Array.from({length:c.count},(_,id)=>`<button data-target="${id}" aria-label="Platz ${id+1}, Zeile ${Math.floor(id/c.cols)+1}, Spalte ${id%c.cols+1}"></button>`).join('')}</div><div class="lp-placed"></div></div></div><div class="lp-tray-panel"><div class="lp-tray-nav"><button data-prev aria-label="Vorherige Puzzleteile">‹</button><span class="lp-page"></span><button data-next aria-label="Nächste Puzzleteile">›</button></div><div class="lp-tray"></div><p class="lp-tray-note">Antippen oder ziehen · Das Bild lässt sich scrollen.</p></div></div>`;
+    $('[data-gallery]').onclick=()=>void gallery();
+    const board=$('.lp-board');
+    $('.lp-tools input').oninput=e=>{zoom=Number(e.target.value);board.style.width=(100*zoom)+'%';};
+    $('[data-preview]').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',String(on));board.classList.toggle('lp-show-guide',on);};
+    $('[data-prev]').onclick=()=>{page=Math.max(0,page-1);tray();};
+    $('[data-next]').onclick=()=>{page++;tray();};
+    $ ('.lp-targets').onclick=e=>{const b=e.target.closest('[data-target]');if(b&&selected!==null)void place(selected,Number(b.dataset.target));};
+    renderPlaced();tray();
+  }
+  function renderPlaced(){
+    const c=core.config(current);$('.lp-count').textContent=state.placed.length+' von '+c.count+' Teilen';
+    $('.lp-placed').innerHTML=state.placed.map(id=>{
+      const x=id%c.cols*c.w,y=Math.floor(id/c.cols)*c.h;
+      return `<div class="lp-fixed" style="left:${(x-24)/c.width*100}%;top:${(y-24)/c.height*100}%;width:${(c.w+48)/c.width*100}%;height:${(c.h+48)/c.height*100}%">${piece(current,id)}</div>`;
+    }).join('');
+    content.querySelectorAll('[data-target]').forEach(b=>{b.disabled=state.placed.includes(Number(b.dataset.target));});
+  }
+  function tray(){
+    if(!$('.lp-tray'))return;
+    const size=matchMedia('(max-width:700px)').matches?4:6;
+    const remaining=state.order.filter(id=>!state.placed.includes(id)),pages=Math.max(1,Math.ceil(remaining.length/size));page=Math.min(page,pages-1);
+    $('.lp-page').textContent='Teileablage '+(page+1)+' / '+pages;
+    $('[data-prev]').disabled=page===0;$('[data-next]').disabled=page===pages-1;
+    $('.lp-tray').innerHTML=remaining.slice(page*size,page*size+size).map(id=>`<button class="lp-piece ${selected===id?'lp-selected':''}" data-piece="${id}" aria-label="Puzzleteil ${id+1}" aria-pressed="${selected===id}">${piece(current,id)}</button>`).join('');
+    content.querySelectorAll('[data-piece]').forEach(b=>{
+      b.onpointerdown=e=>pointerDown(e,Number(b.dataset.piece));
+      b.onpointermove=pointerMove;b.onpointerup=pointerUp;b.onpointercancel=()=>{stopDrag();};
+      b.onclick=e=>{if(e.detail===0){selected=Number(b.dataset.piece);tray();announce('Teil gewählt. Wähle seinen Platz im Bild.');}};
+    });
+  }
+  function announce(s){const el=$('.lp-instruction');if(el)el.textContent=s;}
+  function pointerDown(e,id){
+    if(busy||e.button!==0)return;stopDrag();selected=id;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag={id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false,ghost:null};
+    e.currentTarget.classList.add('lp-selected');
+  }
+  function pointerMove(e){
+    if(!drag||drag.pointerId!==e.pointerId)return;
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7&&!drag.moved)return;
+    e.preventDefault();drag.moved=true;
+    if(!drag.ghost){const el=document.createElement('div');el.className='lp-drag';el.innerHTML=piece(current,drag.id);dialog.append(el);drag.ghost=el;}
+    const c=core.config(current),rect=$('.lp-board').getBoundingClientRect();
+    drag.ghost.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;width:${rect.width/c.cols*1.48}px;height:${rect.height/c.rows*(c.h+48)/c.h}px`;
+    const scroll=$('.lp-board-scroll'),r=scroll.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right){if(e.clientY<r.top+40)scroll.scrollTop-=14;if(e.clientY>r.bottom-40&&e.clientY<r.bottom+40)scroll.scrollTop+=14;if(e.clientX<r.left+30)scroll.scrollLeft-=12;if(e.clientX>r.right-30)scroll.scrollLeft+=12;}
+  }
+  async function pointerUp(e){
+    if(!drag||e.pointerId!==drag.pointerId)return;
+    const d=drag;stopDrag();
+    if(!d.moved){tray();announce('Teil gewählt. Tippe auf seinen Platz im Bild.');return;}
+    const r=$('.lp-board').getBoundingClientRect(),scroll=$('.lp-board-scroll').getBoundingClientRect();
+    if(e.clientX>=scroll.left&&e.clientX<=scroll.right&&e.clientY>=scroll.top&&e.clientY<=scroll.bottom&&core.target(current,d.id,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height))await place(d.id,d.id);
+    else{
+      // Dropping on another tray slot changes the persistent tray arrangement.
+      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-piece]');
+      if(target){const order=[...state.order],a=order.indexOf(d.id),b=order.indexOf(Number(target.dataset.piece));[order[a],order[b]]=[order[b],order[a]];try{state=await api.puzzleAction(current,{type:'order',run:state.run,order});}catch(err){fail(err);}}
+      tray();announce('Dieses Teil gehört an einen anderen Platz. Versuch es noch einmal.');
+    }
+  }
+  async function place(id,target){
+    if(busy||state.placed.includes(id))return;
+    if(id!==target){announce('Fast! Dieses Teil gehört an einen anderen Platz.');return;}
+    busy=true;clearError();
+    try{
+      const now=performance.now(),seconds=lastTick?Math.min((now-lastTick)/1000,3):0;lastTick=now;
+      state=await api.puzzleAction(current,{type:'place',id,run:state.run,seconds});selected=null;
+      const rect=$(`[data-target="${id}"]`).getBoundingClientRect();spark(rect.left+rect.width/2,rect.top+rect.height/2,false);
+      if(state.placed.length===core.config(current).count)completeView(true);else{renderPlaced();tray();announce('Ein kleines Stück mehr von uns.');}
+    }catch(e){fail(e);}finally{busy=false;}
+  }
+  function spark(x,y,hearts){
+    if(reduced())return;
+    for(let i=0;i<(hearts?28:10);i++){
+      const el=document.createElement('i');el.className='lp-particle';el.textContent=hearts&&i%3===0?'♥':'✦';el.style.left=x+'px';el.style.top=y+'px';dialog.append(el);
+      const a=el.animate([{opacity:1,transform:'translate(-50%,-50%) scale(.6)'},{opacity:0,transform:`translate(${(Math.random()-.5)*260}px,${-70-Math.random()*180}px) rotate(${Math.random()*180}deg) scale(1.3)`}],{duration:1400+Math.random()*500,easing:'ease-out'});a.onfinish=()=>el.remove();
+    }
+  }
+  function completeView(celebrate){
+    mode='complete';stopDrag();
+    const all=api.puzzleState().filter(p=>p?.completedAt).length===5;
+    content.innerHTML=`<section class="lp-complete"><p class="lp-eyebrow">Eine Erinnerung, die bleibt</p><h3>Wunderschön — du hast uns zusammengesetzt!</h3><div class="lp-finished-photo"><img src="${image(current)}" alt="Vollständiges Erinnerungsbild ${current+1}"></div><p>Puzzle ${current+1} · ${core.config(current).count} Teile · ${duration(state.elapsed)}</p><p>${current<4?'Der nächste goldene Bilderrahmen ist jetzt für dich geöffnet.':'Jedes Stück hat seinen Platz gefunden.'}</p><div class="lp-actions"><button data-gallery>Alle Bilder</button><button data-replay>Noch einmal spielen</button>${all?'<button class="lp-primary" data-finale>Ein Brief für dich</button>':current<4?'<button class="lp-primary" data-next-puzzle>Zum nächsten Puzzle</button>':''}</div></section>`;
+    $('[data-gallery]').onclick=()=>void gallery();$('[data-replay]').onclick=()=>void open(current,true);
+    if($('[data-next-puzzle]'))$('[data-next-puzzle]').onclick=()=>void open(current+1);
+    if($('[data-finale]'))$('[data-finale]').onclick=finale;
+    if(celebrate){spark(innerWidth/2,innerHeight*.65,true);if(all){clearTimeout(timer);timer=setTimeout(()=>{if(dialog.open&&mode==='complete')finale();},2800);}}
+    dialog.scrollTop=0;
+  }
+  function finale(){
+    if(api.puzzleState().filter(p=>p?.completedAt).length!==5)return;
+    mode='finale';clearTimeout(timer);stopDrag();
+    content.innerHTML=`<section class="lp-finale"><h3>Fünf Erinnerungen. Eine gemeinsame Geschichte.</h3><div class="lp-memory-wall">${Array.from({length:5},(_,i)=>`<div style="--lp-delay:${i*160}ms"><img src="${image(i)}" alt="Unsere vollständige Erinnerung ${i+1}"></div>`).join('')}</div><article class="lp-letter" tabindex="0"></article><button data-gallery>Zurück zu unseren Erinnerungen</button></section>`;
+    $('.lp-letter').textContent=letter;$('[data-gallery]').onclick=()=>void gallery();dialog.scrollTop=0;spark(innerWidth/2,innerHeight*.6,true);
+  }
+  async function show(button){
+    origin=button;clearError();await gallery();dialog.showModal();
+    if(!reduced()){const r=button.getBoundingClientRect();const a=dialog.animate([{opacity:0,transform:'scale(.06)',transformOrigin:`${r.left+r.width/2}px ${r.top+r.height/2}px`},{opacity:1,transform:'scale(1)',transformOrigin:`${r.left+r.width/2}px ${r.top+r.height/2}px`}],{duration:1500,easing:'cubic-bezier(.2,.7,.2,1)'});try{await a.finished;}catch{}}
+    $('.lp-close').focus({preventScroll:true});
+  }
+  $('.lp-close').onclick=async()=>{await saveTime();dialog.close();};
+  dialog.addEventListener('cancel',e=>{e.preventDefault();$('.lp-close').click();});
+  dialog.addEventListener('close',()=>{clearTimeout(timer);stopDrag();lastTick=0;origin?.focus({preventScroll:true});});
+  setInterval(()=>void saveTime(),1000);
+  window.addEventListener('resize',()=>{if(mode==='game'&&dialog.open&&!drag)tray();});
+  document.addEventListener('visibilitychange',()=>{lastTick=performance.now();});
+  window.addEventListener('storage',e=>{if(e.key==='christmas-time-test-progress-2026-v1'&&dialog.open){const next=api.puzzleState()[current];if(current>=0&&next){state=next;selected=null;if(mode==='game')game();}else if(mode==='gallery')void gallery();}});
+  // The local switch affects this browser only. It never changes date availability.
+  const admin=document.createElement('label');admin.className='lp-admin';admin.innerHTML='<input type="checkbox"> Adminmodus auf diesem Gerät (keine E-Mails)';
+  document.querySelector('#advent-dialog').append(admin);const checkbox=admin.querySelector('input');checkbox.checked=api.isAdmin();
+  checkbox.onchange=async()=>{try{await api.setAdmin(checkbox.checked);}catch(e){checkbox.checked=api.isAdmin();fail(e);}};
+  document.addEventListener('test-admin-changed',()=>{checkbox.checked=api.isAdmin();});
+  window.ChristmasLovePuzzle={show};
 })();
 
 ;
@@ -417,6 +649,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===7){void ChristmasLovePuzzle.show(button);return;}
   if(day===6){ChristmasIceDate.show(button);return;}
   if(day===3){void ChristmasTest.show(button);return;}
   if(day===1){openDecemberLetter(button);return;}
