@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -152,6 +152,7 @@ Ich liebe dich mein Engel</div>
     return {
       subject:e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
+      ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -327,7 +328,27 @@ Ich liebe dich mein Engel</div>
     });
     render();void flush();return result;
   }
-  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
+  const dinnerTimes=['17:00','17:30','18:00','18:30','19:00','19:30','20:00'];
+  function dinnerState(){return read().dinner||{choice:'',custom:''};}
+  function dinnerInput(value,confirm=false){
+    const choice=String(value.choice||''),custom=String(value.custom||'').trim();
+    if(choice!==''&&choice!=='other'&&!dinnerTimes.includes(choice))throw Error('Bitte wähle eine Uhrzeit aus.');
+    if(custom.length>120)throw Error('Dein Vorschlag darf höchstens 120 Zeichen lang sein.');
+    if(confirm&&(!choice||(choice==='other'&&!custom)))throw Error('Bitte wähle eine Uhrzeit oder gib deinen Vorschlag ein.');
+    return {choice,custom:choice==='other'?custom:''};
+  }
+  async function saveDinnerDraft(value){const draft=dinnerInput(value);return change(s=>{if(!s.dinner?.confirmedAt)s.dinner=draft;return s.dinner;});}
+  async function confirmDinner(value){
+    const draft=dinnerInput(value,true);
+    const result=await change(s=>{
+      if(s.dinner?.confirmedAt)return s.dinner;
+      const time=new Date().toISOString(),chosen=draft.choice==='other'?draft.custom:draft.choice;
+      s.dinner={...draft,confirmedAt:time,voucher:{date:'30.12.2026',restaurant:'BURGERISTA Donau Zentrum',time:chosen,from:'Deinem super tollen Noah'}};
+      const id='dinner-8-confirmed';s.events[id]={...makeEvent(id,8,'Dinner-Einladung angenommen',time),dinner:{time:chosen,custom:draft.custom}};
+      return s.dinner;
+    });render();void flush();return result;
+  }
+  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner};
   render();resume();void flush();
 })();
 
@@ -708,6 +729,42 @@ window.ChristmasIceDate={show};
 })();
 
 ;
+(() => {
+'use strict';
+const api=window.ChristmasCalendar;
+const text=`Meine liebe Polonesische Prinzessin,
+
+da ich unglaublich gerne Zeit mit dir verbringe und dieses wunderschöne Jahr gerne mit einem weiteren Date mit dir beenden würde, möchte ich dich am 30. Dezember zu einem gemeinsamen Abendessen bei Burgerista im Donau Zentrum einladen.
+
+Natürlich geht das Essen auf deinen unglaublich tollen, super lieben und selbstverständlich besten Noah.
+
+Ich freue mich schon darauf, einen schönen Abend mit dir zu verbringen, mit dir zu lachen und noch eine weitere schöne Erinnerung mit dir zu sammeln, bevor wir gemeinsam ins nächste Jahr starten.
+
+Ich liebe dich über alles, mein Engel.`;
+const dialog=document.createElement('dialog');dialog.id='dinner-dialog';dialog.setAttribute('aria-labelledby','dinner-title');
+dialog.innerHTML=`<div class="dn-room"><button class="dn-close" aria-label="Zurück zum Adventskalender">×</button><header><span>8. Dezember · Ein Dinner zu zweit</span><h2 id="dinner-title">Ein Abend nur für uns beide.</h2><p>Draußen tanzt der Schnee. Hier wartet ein Platz für dich.</p></header><div class="dn-scene" aria-hidden="true"><div class="dn-window"><div class="dn-moon"></div><div class="dn-city"></div><div class="dn-snow"></div></div><div class="dn-lights">${'<i></i>'.repeat(13)}</div><div class="dn-chair dn-left"></div><div class="dn-chair dn-right"></div><div class="dn-table"><div class="dn-plate dn-left"></div><div class="dn-plate dn-right"></div><div class="dn-glass dn-left"></div><div class="dn-glass dn-right"></div><div class="dn-rose"></div><div class="dn-candle"></div><div class="dn-candle dn-second"></div></div></div><button class="dn-envelope" aria-label="Dinner-Einladung öffnen"><span class="dn-flap"></span><span class="dn-seal">♥</span><span class="dn-envelope-label">Ein kleiner Brief für dich</span></button><section class="dn-paper" hidden><div class="dn-letter"></div><div class="dn-card"><span>Eine Einladung von Herzen</span><h3>Unser Dinner-Date</h3><dl><dt>Datum</dt><dd>Mittwoch, 30.12.2026</dd><dt>Restaurant</dt><dd>BURGERISTA</dd><dt>Ort</dt><dd>Donau Zentrum, Wien</dd><dt>Uhrzeit</dt><dd>Abends, von dir ausgewählt</dd><dt>Eingeladen von</dt><dd>Deinem super tollen Noah</dd></dl></div><form class="dn-form"><fieldset><legend>Und wann hätte meine wunderschöne Polonesische Prinzessin denn Zeit?</legend><div class="dn-times">${api.dinnerTimes.map(t=>`<label><input type="radio" name="dinner-time" value="${t}"><span>${t} Uhr</span></label>`).join('')}</div><label class="dn-other"><input type="radio" name="dinner-time" value="other"> Ich würde gerne eine andere Uhrzeit vorschlagen.</label><label class="dn-custom" hidden>Dein Uhrzeitvorschlag<input type="text" maxlength="120" placeholder="Zum Beispiel 18:15 Uhr" autocomplete="off"></label></fieldset><button type="submit" class="dn-confirm" hidden>YAAAAY, DINNER-DATE!</button><p class="dn-status" role="status" aria-live="polite"></p></form><section class="dn-confirmed" hidden><h3>YAAAAY!</h3><p>Dann haben wir ein Date, meine wunderschöne Prinzessin!</p><p>Ich freue mich schon auf unseren gemeinsamen Abend und darauf, dich wieder ganz fest in meine Arme nehmen zu können.</p><div class="dn-voucher"><span>Dein persönlicher Dinner-Gutschein</span><h3>Ein Abend. Wir zwei.</h3><p>30.12.2026 · BURGERISTA<br>Donau Zentrum, Wien</p><strong class="dn-chosen"></strong><p>Eingeladen von deinem super tollen Noah</p></div></section><button class="dn-back" type="button">Zurück zum Adventskalender</button></section><p class="dn-error" role="alert"></p></div>`;
+document.body.append(dialog);const $=s=>dialog.querySelector(s);$('.dn-letter').textContent=text;
+let origin,opening=false,submitting=false,entry=0;
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function error(e){$('.dn-error').textContent=e.message||'Bitte erlaube das Speichern von Website-Daten und versuche es erneut.';}
+function values(){return {choice:dialog.querySelector('[name="dinner-time"]:checked')?.value||'',custom:$('.dn-custom input').value};}
+function updateForm(){const v=values();$('.dn-custom').hidden=v.choice!=='other';$('.dn-confirm').hidden=!v.choice;$('.dn-confirm').disabled=submitting||(v.choice==='other'&&!v.custom.trim());}
+function restore(){const s=api.dinnerState();dialog.querySelectorAll('[name="dinner-time"]').forEach(r=>r.checked=r.value===s.choice);$('.dn-custom input').value=s.custom||'';updateForm();if(s.confirmedAt)receipt(s);}
+function receipt(s){$('.dn-paper').hidden=false;$('.dn-envelope').hidden=true;$('.dn-form').hidden=true;$('.dn-confirmed').hidden=false;$('.dn-chosen').textContent=s.voucher.time+(s.choice==='other'?' (dein Vorschlag)':' Uhr');}
+async function reveal(){if(opening)return;opening=true;const token=entry;$('.dn-envelope').classList.add('dn-opening');try{if(motion())await new Promise(r=>setTimeout(r,1400));if(token!==entry||!dialog.open)return;$('.dn-envelope').hidden=true;$('.dn-paper').hidden=false;$('.dn-paper').classList.add('dn-reveal');$('.dn-paper').scrollIntoView({behavior:motion()?'smooth':'instant',block:'start'});}finally{opening=false;}}
+function hearts(){if(!motion())return;for(let i=0;i<24;i++){const p=document.createElement('i');p.className='dn-heart';p.textContent='♥';p.setAttribute('aria-hidden','true');p.style.left=(15+Math.random()*70)+'%';dialog.append(p);const a=p.animate([{opacity:0,transform:'translateY(40px) scale(.5)'},{opacity:1,offset:.2},{opacity:0,transform:`translate(${(Math.random()-.5)*140}px,-330px) rotate(25deg) scale(1.2)`}],{duration:1800+Math.random()*900});a.onfinish=()=>p.remove();}}
+$('.dn-envelope').onclick=()=>void reveal();
+$('.dn-form').addEventListener('change',()=>{updateForm();void api.saveDinnerDraft(values()).catch(error);});
+$('.dn-custom input').addEventListener('input',()=>{updateForm();void api.saveDinnerDraft(values()).catch(error);});
+$('.dn-form').onsubmit=async e=>{e.preventDefault();if(submitting)return;submitting=true;updateForm();$('.dn-error').textContent='';try{const s=await api.confirmDinner(values());receipt(s);hearts();$('.dn-confirmed').scrollIntoView({behavior:motion()?'smooth':'instant',block:'start'});}catch(e){error(e);}finally{submitting=false;updateForm();}};
+$('.dn-close').onclick=()=>dialog.close();$('.dn-back').onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>{entry++;origin?.focus({preventScroll:true});});
+window.addEventListener('storage',e=>{if(e.key==='christmas-time-live-progress-2026-v1'&&dialog.open)try{restore();}catch(e){error(e);}});
+async function show(button){if(dialog.open)return;origin=button;entry++;$('.dn-error').textContent='';$('.dn-envelope').classList.remove('dn-opening');$('.dn-paper').classList.remove('dn-reveal');$('.dn-envelope').hidden=false;$('.dn-paper').hidden=true;$('.dn-form').hidden=false;$('.dn-confirmed').hidden=true;try{restore();}catch(e){error(e);}dialog.showModal();dialog.scrollTop=0;if(motion()){const r=button.getBoundingClientRect();dialog.animate([{opacity:0,transform:'scale(.06)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`},{opacity:1,transform:'scale(1)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`}],{duration:1400,easing:'cubic-bezier(.2,.7,.2,1)'});}$('.dn-close').focus({preventScroll:true});}
+window.ChristmasDinner={show};
+})();
+
+;
 const $=s=>document.querySelector(s);let stage=0,opening=false,backTimer;
 const tree=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 0H13V55H-13" fill="#73503a"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q0 78 149 35L76-105H105L40-215H62Z" fill="#234f3b"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q-54 5 0-340" fill="#173d30"/><path d="M-47-211Q0-173 50-211M-87-107Q0-54 89-107M-126 10Q0 64 127 10" fill="none" stroke="#c9a96a" stroke-width="3"/>${Array.from({length:27},(_,i)=>{let yy=-240+(i/26)*270;let xx=Math.sin(i*8.3)*(yy+350)*.37;return `<circle class="bulb" cx="${xx}" cy="${yy}" r="${i%3===0?5:3}" fill="${i%3===0?'#a64b42':'#ffe1a0'}" style="animation-delay:${i*.17}s"/>`}).join('')}<path d="M0-368L7-349 28-349 11-337 17-317 0-330-17-317-11-337-28-349-7-349Z" fill="#e7c47c"/></g>`;
 $('#forest').innerHTML=[[-5,1.25],[7,.8],[75,.9],[87,1.3]].map(([left,scale])=>`<svg class="pine" style="left:${left}%;transform:scale(${scale});transform-origin:bottom" viewBox="0 0 340 500">${tree(170,410,1.05)}</svg>`).join('');
@@ -811,6 +868,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===8){void ChristmasDinner.show(button);return;}
   if(day===7){void ChristmasLovePuzzle.show(button);return;}
   if(day===4){void ChristmasLoveBox.show(button);return;}
   if(day===6){ChristmasIceDate.show(button);return;}

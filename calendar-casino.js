@@ -62,6 +62,7 @@
     return {
       subject:e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
+      ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -237,6 +238,26 @@
     });
     render();void flush();return result;
   }
-  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
+  const dinnerTimes=['17:00','17:30','18:00','18:30','19:00','19:30','20:00'];
+  function dinnerState(){return read().dinner||{choice:'',custom:''};}
+  function dinnerInput(value,confirm=false){
+    const choice=String(value.choice||''),custom=String(value.custom||'').trim();
+    if(choice!==''&&choice!=='other'&&!dinnerTimes.includes(choice))throw Error('Bitte wähle eine Uhrzeit aus.');
+    if(custom.length>120)throw Error('Dein Vorschlag darf höchstens 120 Zeichen lang sein.');
+    if(confirm&&(!choice||(choice==='other'&&!custom)))throw Error('Bitte wähle eine Uhrzeit oder gib deinen Vorschlag ein.');
+    return {choice,custom:choice==='other'?custom:''};
+  }
+  async function saveDinnerDraft(value){const draft=dinnerInput(value);return change(s=>{if(!s.dinner?.confirmedAt)s.dinner=draft;return s.dinner;});}
+  async function confirmDinner(value){
+    const draft=dinnerInput(value,true);
+    const result=await change(s=>{
+      if(s.dinner?.confirmedAt)return s.dinner;
+      const time=new Date().toISOString(),chosen=draft.choice==='other'?draft.custom:draft.choice;
+      s.dinner={...draft,confirmedAt:time,voucher:{date:'30.12.2026',restaurant:'BURGERISTA Donau Zentrum',time:chosen,from:'Deinem super tollen Noah'}};
+      const id='dinner-8-confirmed';s.events[id]={...makeEvent(id,8,'Dinner-Einladung angenommen',time),dinner:{time:chosen,custom:draft.custom}};
+      return s.dinner;
+    });render();void flush();return result;
+  }
+  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner};
   render();resume();void flush();
 })();
