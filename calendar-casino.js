@@ -63,6 +63,8 @@
       subject:e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
+      ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
+      ...(e.wishes?{Wunschjahr:'2027'}:{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -258,6 +260,24 @@
       return s.dinner;
     });render();void flush();return result;
   }
-  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner};
+  function wishState(){return read().wishList||{wishes:['','','','','']};}
+  function wishMailStatus(){return read().events['wishes-9-confirmed']?.status||'pending';}
+  function validateWishes(value,confirm=false){
+    if(!Array.isArray(value)||value.length!==5||value.some(v=>typeof v!=='string'||v.length>600))throw Error('Bitte schreibe fünf Wünsche mit jeweils höchstens 600 Zeichen auf.');
+    const wishes=confirm?value.map(v=>v.trim()):[...value];
+    if(confirm&&wishes.some(v=>!v))throw Error('Bitte fülle alle fünf Wünsche aus.');
+    return wishes;
+  }
+  async function saveWishDraft(value){const wishes=validateWishes(value);return change(s=>{if(!s.wishList?.confirmedAt)s.wishList={wishes};return s.wishList;});}
+  async function confirmWishes(value){
+    const wishes=validateWishes(value,true);
+    const result=await change(s=>{
+      if(s.wishList?.confirmedAt)return s.wishList;
+      const time=new Date().toISOString();s.wishList={wishes,year:2027,confirmedAt:time};
+      const id='wishes-9-confirmed';s.events[id]={...makeEvent(id,9,'Wunschzettel für 2027 abgeschickt',time),wishes:[...wishes]};
+      return s.wishList;
+    });render();void flush();return result;
+  }
+  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();

@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"><link rel="stylesheet" href="wish-list.css?v=door9-1"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -153,6 +153,8 @@ Ich liebe dich mein Engel</div>
       subject:e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
+      ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
+      ...(e.wishes?{Wunschjahr:'2027'}:{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -348,7 +350,25 @@ Ich liebe dich mein Engel</div>
       return s.dinner;
     });render();void flush();return result;
   }
-  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner};
+  function wishState(){return read().wishList||{wishes:['','','','','']};}
+  function wishMailStatus(){return read().events['wishes-9-confirmed']?.status||'pending';}
+  function validateWishes(value,confirm=false){
+    if(!Array.isArray(value)||value.length!==5||value.some(v=>typeof v!=='string'||v.length>600))throw Error('Bitte schreibe fünf Wünsche mit jeweils höchstens 600 Zeichen auf.');
+    const wishes=confirm?value.map(v=>v.trim()):[...value];
+    if(confirm&&wishes.some(v=>!v))throw Error('Bitte fülle alle fünf Wünsche aus.');
+    return wishes;
+  }
+  async function saveWishDraft(value){const wishes=validateWishes(value);return change(s=>{if(!s.wishList?.confirmedAt)s.wishList={wishes};return s.wishList;});}
+  async function confirmWishes(value){
+    const wishes=validateWishes(value,true);
+    const result=await change(s=>{
+      if(s.wishList?.confirmedAt)return s.wishList;
+      const time=new Date().toISOString();s.wishList={wishes,year:2027,confirmedAt:time};
+      const id='wishes-9-confirmed';s.events[id]={...makeEvent(id,9,'Wunschzettel für 2027 abgeschickt',time),wishes:[...wishes]};
+      return s.wishList;
+    });render();void flush();return result;
+  }
+  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
 
@@ -765,6 +785,43 @@ window.ChristmasDinner={show};
 })();
 
 ;
+(() => {
+'use strict';
+const api=window.ChristmasCalendar;
+const letter=`Meine liebe Polonesische Prinzessin,
+
+da sich dieses Jahr langsam dem Ende zuneigt und ich vorhabe, noch ganz viele weitere Jahre mit dir zu verbringen, würde ich gerne wissen, was du nächstes Jahr alles mit mir erleben möchtest.
+
+Deshalb hat dein super toller Noah dir einen kleinen Wunschzettel vorbereitet, auf dem du fünf Dinge aufschreiben darfst, die du 2027 gerne mit mir machen würdest.
+
+Egal ob es ein gemeinsamer Ausflug, ein besonderes Date oder einfach etwas Kleines ist, das du schon immer mit mir machen wolltest.
+
+Ich werde mein Bestes geben, dir jeden dieser fünf Wünsche zu erfüllen.
+
+Ich freue mich unglaublich auf unser erstes gemeinsames Neujahr und auf all die schönen Erinnerungen, die wir nächstes Jahr sammeln werden.
+
+Ich liebe dich über alles, mein Engel.`;
+const dialog=document.createElement('dialog');dialog.id='wishes-dialog';dialog.setAttribute('aria-labelledby','ws-title');
+dialog.innerHTML=`<div class="ws-room"><button class="ws-close" aria-label="Zurück zum Adventskalender">×</button><div class="ws-stars" aria-hidden="true">✦ · ✧ · ✦ · ✧ · ✦</div><header><span>9. Dezember · Für unsere gemeinsame Zukunft</span><h2 id="ws-title">Fünf Wünsche.<br>Ein Jahr voller Wir.</h2><p>Ein kleiner Wunschzettel für all das, was noch vor uns liegt.</p></header><div class="ws-keepsake" aria-hidden="true"><i class="ws-candle"></i><div class="ws-book"><span>Unsere Geschichte</span><strong>2027</strong><small>Die schönsten Seiten schreiben wir zusammen.</small></div><i class="ws-candle ws-short"></i></div><button class="ws-open">Deinen Wunschzettel öffnen</button><article class="ws-paper" hidden><div class="ws-letter"></div><div class="ws-divider" aria-hidden="true">♥</div><h3>Das möchte ich 2027 mit dir erleben</h3><p class="ws-hint">Große Abenteuer oder kleine Glücksmomente — hier ist Platz für deine fünf Wünsche.</p><form class="ws-form">${Array.from({length:5},(_,i)=>`<label class="ws-wish"><span><b>0${i+1}</b> Mein ${['erster','zweiter','dritter','vierter','fünfter'][i]} Wunsch</span><textarea name="wish${i+1}" aria-label="Wunsch ${i+1}" rows="3" maxlength="600" required placeholder="Das würde ich gerne mit dir erleben …"></textarea></label>`).join('')}<p class="ws-save" role="status" aria-live="polite"></p><p class="ws-hint">Dein Entwurf bleibt in diesem Browser gespeichert. Beim Absenden bekommt Noah deine fünf Wünsche. Danach bleibt dein Wunschzettel hier zum Wiederlesen.</p><button class="ws-submit" type="submit">Meine fünf Wünsche an Noah schicken</button></form><section class="ws-saved" hidden><span class="ws-kicker">Für dich aufbewahrt</span><h3>Unsere Wünsche für 2027</h3><p>Fünf kleine Anfänge für ganz viele gemeinsame Erinnerungen.</p><ol class="ws-wishes"></ol><p class="ws-mail" role="status"></p><p class="ws-signature">Auf ein wunderschönes Jahr mit dir, mein Engel.</p></section><button class="ws-back" type="button">Zurück zum Adventskalender</button></article><p class="ws-error" role="alert"></p></div>`;
+document.body.append(dialog);const $=s=>dialog.querySelector(s);$('.ws-letter').textContent=letter;
+let origin,busy=false,saveSequence=0;
+const values=()=>Array.from(dialog.querySelectorAll('textarea'),el=>el.value);
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function report(e){$('.ws-error').textContent=e.message||'Speichern ist gerade nicht möglich. Bitte versuche es erneut.';}
+function receipt(s){$('.ws-open').hidden=true;$('.ws-paper').hidden=false;$('.ws-form').hidden=true;$('.ws-saved').hidden=false;$('.ws-wishes').replaceChildren(...s.wishes.map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));mailStatus();}
+function mailStatus(){const status=api.wishMailStatus();$('.ws-mail').textContent=status==='accepted'?'Deine Wünsche wurden an Formspree übergeben.':status==='suppressed'?'Deine Wünsche sind gespeichert. Im Adminmodus wird keine E-Mail verschickt.':status==='failed'||status==='uncertain'?'Deine Wünsche sind gespeichert. Bitte prüfe den Versandhinweis im Adventskalender.':'Deine Wünsche sind gespeichert und warten auf die Übermittlung.';}
+function reveal(){if(!$('.ws-paper').hidden)return;$('.ws-open').hidden=true;$('.ws-paper').hidden=false;$('.ws-paper').classList.add('ws-unfold');$('.ws-paper').scrollIntoView({behavior:motion()?'smooth':'instant',block:'start'});}
+$('.ws-open').onclick=reveal;
+$('.ws-form').addEventListener('input',async()=>{const sequence=++saveSequence;$('.ws-save').textContent='Wird gespeichert …';try{await api.saveWishDraft(values());if(sequence===saveSequence){$('.ws-save').textContent='Entwurf gespeichert.';$('.ws-error').textContent='';}}catch(e){if(sequence===saveSequence){$('.ws-save').textContent='Entwurf noch nicht gespeichert.';report(e);}}});
+$('.ws-form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('.ws-submit').disabled=true;$('.ws-error').textContent='';try{const s=await api.confirmWishes(values());receipt(s);$('.ws-saved').scrollIntoView({behavior:motion()?'smooth':'instant',block:'start'});if(motion())for(let i=0;i<20;i++){const el=document.createElement('i');el.className='ws-heart';el.textContent=i%3?'✦':'♥';el.setAttribute('aria-hidden','true');el.style.left=(15+Math.random()*70)+'%';dialog.append(el);const a=el.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:`translate(${(Math.random()-.5)*140}px,-280px) rotate(25deg)`}],{duration:1600+Math.random()*1000});a.onfinish=()=>el.remove();}}catch(e){report(e);}finally{busy=false;$('.ws-submit').disabled=false;}};
+$('.ws-close').onclick=()=>dialog.close();$('.ws-back').onclick=()=>dialog.close();dialog.addEventListener('close',()=>origin?.focus({preventScroll:true}));
+window.addEventListener('storage',e=>{if(e.key==='christmas-time-live-progress-2026-v1'&&dialog.open){try{const s=api.wishState();if(s.confirmedAt)receipt(s);}catch(e){report(e);}}});
+setInterval(()=>{if(dialog.open&&!$('.ws-saved').hidden)try{mailStatus();}catch{}},2000);
+function show(button){if(dialog.open)return;origin=button;$('.ws-error').textContent='';$('.ws-open').hidden=false;$('.ws-paper').hidden=true;$('.ws-form').hidden=false;$('.ws-saved').hidden=true;$('.ws-paper').classList.remove('ws-unfold');try{const s=api.wishState();dialog.querySelectorAll('textarea').forEach((el,i)=>el.value=s.wishes[i]||'');if(s.confirmedAt)receipt(s);}catch(e){report(e);}dialog.showModal();dialog.scrollTop=0;if(motion()){const r=button.getBoundingClientRect();dialog.animate([{opacity:0,transform:'scale(.06)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`},{opacity:1,transform:'scale(1)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`}],{duration:1400,easing:'cubic-bezier(.2,.7,.2,1)'});}$('.ws-close').focus({preventScroll:true});}
+window.ChristmasWishes={show};
+})();
+
+;
 const $=s=>document.querySelector(s);let stage=0,opening=false,backTimer;
 const tree=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 0H13V55H-13" fill="#73503a"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q0 78 149 35L76-105H105L40-215H62Z" fill="#234f3b"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q-54 5 0-340" fill="#173d30"/><path d="M-47-211Q0-173 50-211M-87-107Q0-54 89-107M-126 10Q0 64 127 10" fill="none" stroke="#c9a96a" stroke-width="3"/>${Array.from({length:27},(_,i)=>{let yy=-240+(i/26)*270;let xx=Math.sin(i*8.3)*(yy+350)*.37;return `<circle class="bulb" cx="${xx}" cy="${yy}" r="${i%3===0?5:3}" fill="${i%3===0?'#a64b42':'#ffe1a0'}" style="animation-delay:${i*.17}s"/>`}).join('')}<path d="M0-368L7-349 28-349 11-337 17-317 0-330-17-317-11-337-28-349-7-349Z" fill="#e7c47c"/></g>`;
 $('#forest').innerHTML=[[-5,1.25],[7,.8],[75,.9],[87,1.3]].map(([left,scale])=>`<svg class="pine" style="left:${left}%;transform:scale(${scale});transform-origin:bottom" viewBox="0 0 340 500">${tree(170,410,1.05)}</svg>`).join('');
@@ -868,6 +925,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===9){ChristmasWishes.show(button);return;}
   if(day===8){void ChristmasDinner.show(button);return;}
   if(day===7){void ChristmasLovePuzzle.show(button);return;}
   if(day===4){void ChristmasLoveBox.show(button);return;}
