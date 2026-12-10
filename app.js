@@ -101,6 +101,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===10){ChristmasCapsule.show(button);return;}
   if(day===9){ChristmasWishes.show(button);return;}
   if(day===8){void ChristmasDinner.show(button);return;}
   if(day===7){void ChristmasLovePuzzle.show(button);return;}
@@ -245,3 +246,4 @@ bottleDialog.addEventListener('close',()=>{
 adventDialog.addEventListener('cancel',event=>{if(bottleBusy)event.preventDefault();});
 
 document.addEventListener('calendar-progress-changed',refreshAdventDoors);
+

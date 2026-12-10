@@ -65,6 +65,7 @@
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
       ...(e.wishes?{Wunschjahr:'2027'}:{}),
+      ...(e.capsule?{'Vollständiger Brief':e.capsule.letter,'Öffnen ab':'10.12.2027, 00:00 Uhr (Europe/Vienna)'}:{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -278,6 +279,34 @@
       return s.wishList;
     });render();void flush();return result;
   }
-  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  const capsuleUnlock=Date.parse('2027-12-10T00:00:00+01:00');
+  function capsuleState(){
+    const c=read().capsule||{letter:''};
+    const unlocked=Date.now()>=capsuleUnlock;
+    return {...c,letter:c.sealedAt&&!unlocked?'':c.letter,unlocked,unlockAt:capsuleUnlock,mailStatus:read().events['capsule-10-sealed']?.status||''};
+  }
+  function capsuleInput(letter,sealing=false){
+    if(typeof letter!=='string'||letter.length>15000)throw Error('Dein Brief darf höchstens 15.000 Zeichen lang sein.');
+    if(sealing&&!letter.trim())throw Error('Schreibe zuerst euren Brief an die Zukunft.');
+    return letter;
+  }
+  async function saveCapsuleDraft(letter){
+    capsuleInput(letter);
+    await change(s=>{if(!s.capsule?.sealedAt)s.capsule={letter};});
+    return capsuleState();
+  }
+  async function sealCapsule(letter){
+    capsuleInput(letter,true);
+    await change(s=>{
+      if(s.capsule?.sealedAt)return;
+      const time=new Date().toISOString();
+      s.capsule={letter,sealedAt:time,unlockAt:capsuleUnlock};
+      const id='capsule-10-sealed';
+      s.events[id]={...makeEvent(id,10,'Zeitkapsel versiegelt',time),capsule:{letter}};
+    });
+    render();void flush();return capsuleState();
+  }
+  window.ChristmasCalendar={capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
+

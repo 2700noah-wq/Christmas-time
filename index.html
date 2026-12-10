@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"><link rel="stylesheet" href="wish-list.css?v=door9-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"><link rel="stylesheet" href="wish-list.css?v=door9-1"><link rel="stylesheet" href="time-capsule.css?v=door10-1"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -155,6 +155,7 @@ Ich liebe dich mein Engel</div>
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
       ...(e.wishes?{Wunschjahr:'2027'}:{}),
+      ...(e.capsule?{'Vollständiger Brief':e.capsule.letter,'Öffnen ab':'10.12.2027, 00:00 Uhr (Europe/Vienna)'}:{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -368,7 +369,34 @@ Ich liebe dich mein Engel</div>
       return s.wishList;
     });render();void flush();return result;
   }
-  window.ChristmasCalendar={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  const capsuleUnlock=Date.parse('2027-12-10T00:00:00+01:00');
+  function capsuleState(){
+    const c=read().capsule||{letter:''};
+    const unlocked=Date.now()>=capsuleUnlock;
+    return {...c,letter:c.sealedAt&&!unlocked?'':c.letter,unlocked,unlockAt:capsuleUnlock,mailStatus:read().events['capsule-10-sealed']?.status||''};
+  }
+  function capsuleInput(letter,sealing=false){
+    if(typeof letter!=='string'||letter.length>15000)throw Error('Dein Brief darf höchstens 15.000 Zeichen lang sein.');
+    if(sealing&&!letter.trim())throw Error('Schreibe zuerst euren Brief an die Zukunft.');
+    return letter;
+  }
+  async function saveCapsuleDraft(letter){
+    capsuleInput(letter);
+    await change(s=>{if(!s.capsule?.sealedAt)s.capsule={letter};});
+    return capsuleState();
+  }
+  async function sealCapsule(letter){
+    capsuleInput(letter,true);
+    await change(s=>{
+      if(s.capsule?.sealedAt)return;
+      const time=new Date().toISOString();
+      s.capsule={letter,sealedAt:time,unlockAt:capsuleUnlock};
+      const id='capsule-10-sealed';
+      s.events[id]={...makeEvent(id,10,'Zeitkapsel versiegelt',time),capsule:{letter}};
+    });
+    render();void flush();return capsuleState();
+  }
+  window.ChristmasCalendar={capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
 
@@ -822,6 +850,45 @@ window.ChristmasWishes={show};
 })();
 
 ;
+(() => {
+'use strict';
+const api=window.ChristmasCalendar;
+const dialog=document.createElement('dialog');dialog.id='time-capsule-dialog';dialog.setAttribute('aria-labelledby','tc-title');
+dialog.innerHTML=`<div class="tc-room"><button class="tc-close" aria-label="Zurück zum Adventskalender">×</button><div class="tc-lights" aria-hidden="true">✦ · ✧ · ✦ · ✧ · ✦</div><header><span>10. Dezember · Eine Erinnerung für morgen</span><h2 id="tc-title">Für unser zukünftiges Wir.</h2><p>Ein kleiner Moment von heute, aufbewahrt für ein ganzes Jahr.</p></header><div class="tc-scene" aria-hidden="true"><i class="tc-candle"></i><div class="tc-capsule"><div class="tc-lid"></div><span>UNSERE ZEITKAPSEL</span><strong>2026 — 2027</strong><i class="tc-seal">♥</i></div><i class="tc-candle tc-short"></i></div><section class="tc-paper"><form class="tc-form"><h3>Ein Brief an uns in der Zukunft</h3><p>Was möchtest du unserem zukünftigen Wir erzählen? Von deinen Gedanken, unseren schönsten Erinnerungen oder dem, worauf du dich mit mir freust.</p><label for="tc-letter">Dein Brief</label><textarea id="tc-letter" rows="12" maxlength="15000" required placeholder="Liebes zukünftiges Wir, …"></textarea><p class="tc-save" role="status"></p><div class="tc-notice"><strong>Noah bekommt eine Kopie per E-Mail.</strong><p>Beim Versiegeln wird dein vollständiger Brief zusammen mit Datum und Uhrzeit über Formspree an Noah geschickt. Er bleibt zusätzlich in diesem Browser gespeichert.</p><p>Danach kannst du ihn hier erst am <strong>10. Dezember 2027 um 00:00 Uhr (Wien)</strong> wieder öffnen und nicht mehr bearbeiten. Wenn du die Website-Daten löschst oder das Gerät wechselst, ist die lokale Kapsel dort nicht mehr vorhanden. Noahs E-Mail-Kopie bleibt als Sicherung.</p></div><button class="tc-submit" type="submit">Brief mit einem Herz versiegeln</button></form><section class="tc-locked" hidden><span class="tc-kicker">Mit Liebe versiegelt</span><h3>Bis zu unserem Wiedersehen.</h3><p>Deine Worte ruhen jetzt in unserer goldenen Zeitkapsel.</p><p class="tc-countdown" role="timer"></p><p>Wir öffnen sie am 10. Dezember 2027.</p><button class="tc-reopen" type="button" disabled>Zeitkapsel ist noch verschlossen</button></section><section class="tc-reading" hidden><span class="tc-kicker">Ein Gruß aus unserer Vergangenheit</span><h3>Für uns. Ein Jahr später.</h3><div class="tc-letter-text"></div></section><p class="tc-mail" role="status" aria-live="polite"></p><button class="tc-retry" type="button" hidden>Versandhinweis im Kalender anzeigen</button><p class="tc-error" role="alert"></p><button class="tc-back" type="button">Zurück zum Adventskalender</button></section></div>`;
+document.body.append(dialog);
+const $=s=>dialog.querySelector(s);let origin,busy=false,sequence=0,reading=false;
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function report(e){$('.tc-error').textContent=e.message||'Speichern ist gerade nicht möglich. Bitte versuche es erneut.';}
+function refresh(){
+ const s=api.capsuleState();
+ if(!s.sealedAt){$('.tc-form').hidden=false;$('.tc-locked').hidden=true;$('.tc-reading').hidden=true;$('.tc-mail').textContent=api.isAdmin()?'Adminmodus: Es wird keine E-Mail verschickt.':'';return;}
+ $('.tc-form').hidden=true;$('#tc-letter').value='';$('.tc-save').textContent='';
+ dialog.classList.add('tc-is-sealed');
+ $('.tc-locked').hidden=reading&&s.unlocked;$('.tc-reading').hidden=!(reading&&s.unlocked);
+ $('.tc-letter-text').textContent=reading&&s.unlocked?s.letter:'';
+ $('.tc-reopen').disabled=!s.unlocked;$('.tc-reopen').textContent=s.unlocked?'Zeitkapsel öffnen':'Zeitkapsel ist noch verschlossen';
+ const seconds=Math.max(0,Math.ceil((s.unlockAt-Date.now())/1000));
+ $('.tc-countdown').textContent=s.unlocked?'Unser Moment ist da.':`${Math.floor(seconds/86400)} Tage · ${Math.floor(seconds%86400/3600)} Std. · ${Math.floor(seconds%3600/60)} Min. · ${seconds%60} Sek.`;
+ $('.tc-mail').textContent=s.mailStatus==='accepted'?'Dein vollständiger Brief wurde an Formspree übergeben.':s.mailStatus==='suppressed'?'Adminmodus: Der Brief ist lokal gespeichert. Es wurde keine E-Mail verschickt.':['failed','uncertain'].includes(s.mailStatus)?'Dein Brief ist sicher in diesem Browser gespeichert. Die E-Mail-Übermittlung ist fehlgeschlagen oder noch unbestätigt. Bitte prüfe den Versandhinweis im Kalender.':'Dein Brief ist lokal versiegelt. Die vollständige E-Mail-Kopie wartet auf Übermittlung'+(!navigator.onLine?' – du bist offline.':'.');
+ $('.tc-retry').hidden=!['failed','uncertain'].includes(s.mailStatus)||api.isAdmin();
+}
+$('.tc-form').addEventListener('input',async()=>{const current=++sequence;try{await api.saveCapsuleDraft($('#tc-letter').value);if(current===sequence)$('.tc-save').textContent='Entwurf gespeichert.';}catch(e){if(current===sequence){$('.tc-save').textContent='Entwurf noch nicht gespeichert.';report(e);}}});
+$('.tc-form').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;busy=true;$('.tc-submit').disabled=true;$('.tc-error').textContent='';
+ try{await api.sealCapsule($('#tc-letter').value);reading=false;refresh();$('.tc-scene').scrollIntoView({behavior:motion()?'smooth':'instant',block:'center'});if(motion()){
+ $('.tc-seal').animate([{opacity:0,transform:'translateY(-90px) scale(1.7)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:1400,easing:'cubic-bezier(.2,.7,.2,1)'});
+ $('.tc-lid').animate([{transform:'translateY(-30px)'},{transform:'translateY(0)'}],{duration:900,easing:'ease-in-out'});
+ }}catch(e){report(e);}finally{busy=false;$('.tc-submit').disabled=false;}
+};
+$('.tc-reopen').onclick=()=>{try{if(!api.capsuleState().unlocked)return;reading=true;refresh();$('.tc-reading').scrollIntoView({behavior:motion()?'smooth':'instant',block:'start'});}catch(e){report(e);}};
+for(const name of ['.tc-close','.tc-back','.tc-retry'])$(name).onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>origin?.focus({preventScroll:true}));
+window.addEventListener('storage',e=>{if(e.key==='christmas-time-live-progress-2026-v1'&&dialog.open)try{refresh();}catch(e){report(e);}});
+setInterval(()=>{if(dialog.open)try{refresh();}catch(e){report(e);}},1000);
+function show(button){if(dialog.open)return;origin=button;reading=false;$('.tc-error').textContent='';try{const s=api.capsuleState();$('#tc-letter').value=s.sealedAt?'':s.letter;refresh();}catch(e){report(e);}dialog.showModal();dialog.scrollTop=0;if(motion()){const r=button.getBoundingClientRect();dialog.animate([{opacity:0,transform:'scale(.06)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`},{opacity:1,transform:'scale(1)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`}],{duration:1400,easing:'cubic-bezier(.2,.7,.2,1)'});}$('.tc-close').focus({preventScroll:true});}
+window.ChristmasCapsule={show};
+})();
+
 const $=s=>document.querySelector(s);let stage=0,opening=false,backTimer;
 const tree=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 0H13V55H-13" fill="#73503a"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q0 78 149 35L76-105H105L40-215H62Z" fill="#234f3b"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q-54 5 0-340" fill="#173d30"/><path d="M-47-211Q0-173 50-211M-87-107Q0-54 89-107M-126 10Q0 64 127 10" fill="none" stroke="#c9a96a" stroke-width="3"/>${Array.from({length:27},(_,i)=>{let yy=-240+(i/26)*270;let xx=Math.sin(i*8.3)*(yy+350)*.37;return `<circle class="bulb" cx="${xx}" cy="${yy}" r="${i%3===0?5:3}" fill="${i%3===0?'#a64b42':'#ffe1a0'}" style="animation-delay:${i*.17}s"/>`}).join('')}<path d="M0-368L7-349 28-349 11-337 17-317 0-330-17-317-11-337-28-349-7-349Z" fill="#e7c47c"/></g>`;
 $('#forest').innerHTML=[[-5,1.25],[7,.8],[75,.9],[87,1.3]].map(([left,scale])=>`<svg class="pine" style="left:${left}%;transform:scale(${scale});transform-origin:bottom" viewBox="0 0 340 500">${tree(170,410,1.05)}</svg>`).join('');
@@ -925,6 +992,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===10){ChristmasCapsule.show(button);return;}
   if(day===9){ChristmasWishes.show(button);return;}
   if(day===8){void ChristmasDinner.show(button);return;}
   if(day===7){void ChristmasLovePuzzle.show(button);return;}
@@ -1071,3 +1139,4 @@ adventDialog.addEventListener('cancel',event=>{if(bottleBusy)event.preventDefaul
 document.addEventListener('calendar-progress-changed',refreshAdventDoors);
 
 </script></body></html>
+
