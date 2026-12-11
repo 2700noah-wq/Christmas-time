@@ -43,7 +43,7 @@
         if(!s.opened[day]){
           const time=new Date().toISOString();
           s.opened[day]=time;
-          s.events['open-'+day]=makeEvent('open-'+day,day,'Türchen erstmals geöffnet',time);
+          if(day!==11)s.events['open-'+day]=makeEvent('open-'+day,day,'Türchen erstmals geöffnet',time);
         }
       });
       error='';render();void flush();return true;
@@ -306,7 +306,24 @@
     });
     render();void flush();return capsuleState();
   }
-  window.ChristmasCalendar={capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  const snowSentences=[
+    'Mit dir ist jeder Tag ein kleines Wunder, mein Engel.',
+    'Ich bin so froh, dass es genau uns gibt.',
+    'Wenn ich an dich denke, wird alles leichter.',
+    'Du bist mein Zuhause, egal wo wir sind.',
+    'Ich liebe dich heute, morgen und an all unseren kleinen und großen Tagen.'
+  ];
+  function snowState(){return read().snowGlobe||{seen:[],everSeen:[],last:null,round:1};}
+  async function snowNext(){
+    return change(s=>{
+      const p=s.snowGlobe||{seen:[],everSeen:[],last:null,round:1};
+      if(p.seen.length===5){p.seen=[];p.round++;}
+      const available=[0,1,2,3,4].filter(i=>!p.seen.includes(i));
+      const index=available[Math.floor(Math.random()*available.length)];
+      p.seen.push(index);if(!p.everSeen.includes(index))p.everSeen.push(index);p.last=index;
+      s.snowGlobe=p;return JSON.parse(JSON.stringify(p));
+    });
+  }
+  window.ChristmasCalendar={snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
-

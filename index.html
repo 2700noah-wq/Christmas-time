@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"><link rel="stylesheet" href="wish-list.css?v=door9-1"><link rel="stylesheet" href="time-capsule.css?v=door10-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"><link rel="stylesheet" href="wish-list.css?v=door9-1"><link rel="stylesheet" href="time-capsule.css?v=door10-1"><link rel="stylesheet" href="snow-globe.css?v=door11-1"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -133,7 +133,7 @@ Ich liebe dich mein Engel</div>
         if(!s.opened[day]){
           const time=new Date().toISOString();
           s.opened[day]=time;
-          s.events['open-'+day]=makeEvent('open-'+day,day,'Türchen erstmals geöffnet',time);
+          if(day!==11)s.events['open-'+day]=makeEvent('open-'+day,day,'Türchen erstmals geöffnet',time);
         }
       });
       error='';render();void flush();return true;
@@ -396,7 +396,25 @@ Ich liebe dich mein Engel</div>
     });
     render();void flush();return capsuleState();
   }
-  window.ChristmasCalendar={capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  const snowSentences=[
+    'Mit dir ist jeder Tag ein kleines Wunder, mein Engel.',
+    'Ich bin so froh, dass es genau uns gibt.',
+    'Wenn ich an dich denke, wird alles leichter.',
+    'Du bist mein Zuhause, egal wo wir sind.',
+    'Ich liebe dich heute, morgen und an all unseren kleinen und großen Tagen.'
+  ];
+  function snowState(){return read().snowGlobe||{seen:[],everSeen:[],last:null,round:1};}
+  async function snowNext(){
+    return change(s=>{
+      const p=s.snowGlobe||{seen:[],everSeen:[],last:null,round:1};
+      if(p.seen.length===5){p.seen=[];p.round++;}
+      const available=[0,1,2,3,4].filter(i=>!p.seen.includes(i));
+      const index=available[Math.floor(Math.random()*available.length)];
+      p.seen.push(index);if(!p.everSeen.includes(index))p.everSeen.push(index);p.last=index;
+      s.snowGlobe=p;return JSON.parse(JSON.stringify(p));
+    });
+  }
+  window.ChristmasCalendar={snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
 
@@ -889,6 +907,23 @@ function show(button){if(dialog.open)return;origin=button;reading=false;$('.tc-e
 window.ChristmasCapsule={show};
 })();
 
+(() => {
+'use strict';
+const api=window.ChristmasCalendar,dialog=document.createElement('dialog');
+dialog.id='snow-love-dialog';dialog.setAttribute('aria-labelledby','sg-title');
+dialog.innerHTML=`<div class="sg-room"><div class="sg-garland" aria-hidden="true">${'<i></i>'.repeat(13)}</div><button class="sg-close" aria-label="Zurück zum Adventskalender">×</button><header><span>11. Dezember · Ein bisschen Weihnachtszauber</span><h2 id="sg-title">Eine kleine Welt.<br>Ganz viel Liebe.</h2><p>Für einen stillen Moment, nur für dich.</p></header><div class="sg-scene"><div class="sg-fireplace" aria-hidden="true"><div class="sg-mantel"></div><div class="sg-hearth"><i></i><i></i><i></i><b></b></div></div><button class="sg-globe" aria-label="Schneekugel antippen und einen Liebessatz entdecken"><span class="sg-glass" aria-hidden="true"><span class="sg-moon"></span><span class="sg-tree sg-tree-one"></span><span class="sg-tree sg-tree-two"></span><span class="sg-cottage"><i></i><b></b></span><span class="sg-snowground"></span><span class="sg-flakes"></span><span class="sg-reflection"></span></span><span class="sg-base" aria-hidden="true"><i>Für dich, mein Engel</i></span></button></div><p class="sg-hint">Tippe auf die Schneekugel und lass es für uns schneien.</p><section class="sg-message" aria-live="polite" aria-atomic="true"><p>In dieser kleinen Welt warten fünf liebe Gedanken auf dich.</p></section><p class="sg-progress"></p><details class="sg-memories"><summary>Deine gesammelten Gedanken</summary><ul></ul></details><p class="sg-error" role="alert"></p><button class="sg-back">Zurück zum Adventskalender</button></div>`;
+document.body.append(dialog);const $=s=>dialog.querySelector(s);let origin,busy=false;
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function report(e){$('.sg-error').textContent=e.message||'Dein Fortschritt konnte nicht gespeichert werden.';}
+function render(s){$('.sg-message p').textContent=s.last===null?'In dieser kleinen Welt warten fünf liebe Gedanken auf dich.':api.snowSentences[s.last];$('.sg-progress').textContent=`${s.seen.length} von 5 Gedanken in dieser Runde · Runde ${s.round}`;$('.sg-memories ul').replaceChildren(...s.everSeen.map(i=>{const li=document.createElement('li');li.textContent=api.snowSentences[i];return li;}));if(!s.everSeen.length){const li=document.createElement('li');li.textContent='Dein erster Gedanke wartet in der Schneekugel.';$('.sg-memories ul').append(li);}}
+function snow(){if(!motion())return;$('.sg-flakes').replaceChildren();for(let i=0;i<55;i++){const f=document.createElement('i');f.style.left=(Math.random()*100)+'%';f.style.top=(Math.random()*90)+'%';f.style.width=f.style.height=(2+Math.random()*4)+'px';$('.sg-flakes').append(f);const a=f.animate([{opacity:0,transform:'translate(0,40px)'},{opacity:.9,transform:`translate(${(Math.random()-.5)*100}px,-55px)`,offset:.3},{opacity:0,transform:`translate(${(Math.random()-.5)*100}px,150px)`}],{duration:2800+Math.random()*1800,delay:Math.random()*250,easing:'ease-in-out'});a.onfinish=()=>f.remove();}$('.sg-message').animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:850,easing:'ease-out'});$('.sg-globe').animate([{transform:'rotate(0)'},{transform:'rotate(-3deg)'},{transform:'rotate(3deg)'},{transform:'rotate(0)'}],{duration:700});}
+$('.sg-globe').onclick=async()=>{if(busy)return;busy=true;$('.sg-globe').disabled=true;try{const s=await api.snowNext();render(s);$('.sg-error').textContent='';snow();}catch(e){report(e);}finally{busy=false;$('.sg-globe').disabled=false;}};
+$('.sg-close').onclick=$('.sg-back').onclick=()=>dialog.close();dialog.addEventListener('close',()=>origin?.focus({preventScroll:true}));
+window.addEventListener('storage',e=>{if(e.key==='christmas-time-live-progress-2026-v1'&&dialog.open)try{render(api.snowState());}catch(e){report(e);}});
+function show(button){if(dialog.open)return;origin=button;$('.sg-error').textContent='';try{render(api.snowState());}catch(e){report(e);}dialog.showModal();dialog.scrollTop=0;if(motion()){const r=button.getBoundingClientRect();dialog.animate([{opacity:0,transform:'scale(.06)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`},{opacity:1,transform:'scale(1)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`}],{duration:1400,easing:'cubic-bezier(.2,.7,.2,1)'});}$('.sg-close').focus({preventScroll:true});}
+window.ChristmasSnowGlobe={show};
+})();
+
 const $=s=>document.querySelector(s);let stage=0,opening=false,backTimer;
 const tree=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 0H13V55H-13" fill="#73503a"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q0 78 149 35L76-105H105L40-215H62Z" fill="#234f3b"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q-54 5 0-340" fill="#173d30"/><path d="M-47-211Q0-173 50-211M-87-107Q0-54 89-107M-126 10Q0 64 127 10" fill="none" stroke="#c9a96a" stroke-width="3"/>${Array.from({length:27},(_,i)=>{let yy=-240+(i/26)*270;let xx=Math.sin(i*8.3)*(yy+350)*.37;return `<circle class="bulb" cx="${xx}" cy="${yy}" r="${i%3===0?5:3}" fill="${i%3===0?'#a64b42':'#ffe1a0'}" style="animation-delay:${i*.17}s"/>`}).join('')}<path d="M0-368L7-349 28-349 11-337 17-317 0-330-17-317-11-337-28-349-7-349Z" fill="#e7c47c"/></g>`;
 $('#forest').innerHTML=[[-5,1.25],[7,.8],[75,.9],[87,1.3]].map(([left,scale])=>`<svg class="pine" style="left:${left}%;transform:scale(${scale});transform-origin:bottom" viewBox="0 0 340 500">${tree(170,410,1.05)}</svg>`).join('');
@@ -992,6 +1027,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===11){ChristmasSnowGlobe.show(button);return;}
   if(day===10){ChristmasCapsule.show(button);return;}
   if(day===9){ChristmasWishes.show(button);return;}
   if(day===8){void ChristmasDinner.show(button);return;}
@@ -1139,4 +1175,5 @@ adventDialog.addEventListener('cancel',event=>{if(bottleBusy)event.preventDefaul
 document.addEventListener('calendar-progress-changed',refreshAdventDoors);
 
 </script></body></html>
+
 
