@@ -101,6 +101,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===12){ChristmasDayPlanner.show(button);return;}
   if(day===11){ChristmasSnowGlobe.show(button);return;}
   if(day===10){ChristmasCapsule.show(button);return;}
   if(day===9){ChristmasWishes.show(button);return;}

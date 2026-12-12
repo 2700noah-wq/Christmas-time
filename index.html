@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"><link rel="stylesheet" href="wish-list.css?v=door9-1"><link rel="stylesheet" href="time-capsule.css?v=door10-1"><link rel="stylesheet" href="snow-globe.css?v=door11-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=live-formspree-1"><link rel="stylesheet" href="love-box.css?v=live-door4-1"><link rel="stylesheet" href="ice-date.css?v=live-door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-physical"><link rel="stylesheet" href="dinner-date.css?v=door8-1"><link rel="stylesheet" href="wish-list.css?v=door9-1"><link rel="stylesheet" href="time-capsule.css?v=door10-1"><link rel="stylesheet" href="snow-globe.css?v=door11-1"><link rel="stylesheet" href="day-planner.css?v=door12-1"></head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -156,6 +156,8 @@ Ich liebe dich mein Engel</div>
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
       ...(e.wishes?{Wunschjahr:'2027'}:{}),
       ...(e.capsule?{'Vollständiger Brief':e.capsule.letter,'Öffnen ab':'10.12.2027, 00:00 Uhr (Europe/Vienna)'}:{}),
+      ...(e.dayPlan?Object.fromEntries(e.dayPlan.items.map((v,i)=>[dayPlanGroups[i].label,v])):{}),
+      ...(e.dayPlan?Object.fromEntries(e.dayPlan.custom.map((v,i)=>['Eigener Vorschlag – '+dayPlanGroups[i].label,v||'—'])):{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -414,7 +416,48 @@ Ich liebe dich mein Engel</div>
       s.snowGlobe=p;return JSON.parse(JSON.stringify(p));
     });
   }
-  window.ChristmasCalendar={snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  const dayPlanGroups=[
+    {title:'Wie beginnen wir unseren Tag?',label:'Morgenprogramm',options:['Gemeinsam frühstücken gehen','Frühstück im Bett','Lange ausschlafen und kuscheln','Gemeinsam Frühstück machen','Eigener Vorschlag'],icons:['☕','☀','♥','♨','✎']},
+    {title:'Was unternehmen wir?',label:'Unternehmung',options:['Shopping','Kino','Eislaufen','Gemeinsamer Ausflug','LEGO zusammenbauen','Überraschungsunternehmung','Eigener Vorschlag'],icons:['♧','▶','❄','↗','▦','✦','✎']},
+    {title:'Was essen wir am Abend?',label:'Abendessen',options:['Burger','Pizza','Asiatisch','Gemeinsam kochen','Restaurant deiner Wahl','Eigener Vorschlag'],icons:['☰','◕','♨','♡','♜','✎']},
+    {title:'Wie lassen wir den Tag ausklingen?',label:'Abendprogramm',options:['Romantischer Spaziergang','Gemütlicher Filmabend','Gemeinsam zocken','Kuscheln und reden','Spieleabend','Eigener Vorschlag'],icons:['☾','▶','✚','♥','⚄','✎']}
+  ];
+  function dayPlanState(){return read().dayPlan||{page:-1,choices:['','','',''],custom:['','','','']};}
+  function dayPlanMailStatus(){return read().events['dayplan-12-confirmed']?.status||'';}
+  function validateDayPlan(p,count=4){
+    for(let i=0;i<count;i++)if(!dayPlanGroups[i].options.includes(p.choices[i])||(p.choices[i]==='Eigener Vorschlag'&&!p.custom[i].trim()))throw Error('Bitte wähle für '+dayPlanGroups[i].label+' etwas aus und fülle deinen eigenen Vorschlag aus, falls du ihn gewählt hast.');
+  }
+  async function dayPlanAction(action){
+    const result=await change(s=>{
+      const p=s.dayPlan||{page:-1,choices:['','','',''],custom:['','','','']};
+      if(p.confirmedAt)return p;
+      if(action.type==='choice'||action.type==='custom'){
+        const i=action.index;
+        if(!Number.isInteger(i)||i<0||i>3)throw Error('Ungültige Planungsseite.');
+        if(action.type==='choice'){
+          if(!dayPlanGroups[i].options.includes(action.value))throw Error('Bitte wähle eine der Möglichkeiten.');
+          p.choices[i]=action.value;
+        }else{
+          if(typeof action.value!=='string'||action.value.length>600)throw Error('Dein Vorschlag darf höchstens 600 Zeichen lang sein.');
+          p.custom[i]=action.value;
+        }
+      }else if(action.type==='page'){
+        if(!Number.isInteger(action.page)||action.page<0||action.page>5)throw Error('Ungültige Planungsseite.');
+        if(action.page>1)validateDayPlan(p,action.page-1);
+        p.page=action.page;
+      }else if(action.type==='confirm'){
+        validateDayPlan(p);
+        const time=new Date().toISOString();
+        p.confirmedAt=time;p.page=6;
+        p.voucher={title:'Ein perfekter Tag mit deinem super tollen Noah',date:'Das konkrete Datum legen wir später gemeinsam fest.',items:p.choices.map((v,i)=>v==='Eigener Vorschlag'?p.custom[i]:v)};
+        const id='dayplan-12-confirmed';s.events[id]={...makeEvent(id,12,'Perfekter gemeinsamer Tag geplant',time),dayPlan:{items:[...p.voucher.items],custom:[...p.custom]}};
+      }else throw Error('Ungültige Aktion.');
+      s.dayPlan=p;return JSON.parse(JSON.stringify(p));
+    });
+    if(action.type==='confirm'){render();void flush();}
+    return result;
+  }
+  window.ChristmasCalendar={dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
 
@@ -924,6 +967,49 @@ function show(button){if(dialog.open)return;origin=button;$('.sg-error').textCon
 window.ChristmasSnowGlobe={show};
 })();
 
+(() => {
+'use strict';
+const api=window.ChristmasCalendar;
+const letter=`Meine liebe Polonesische Prinzessin,
+
+da dein super toller Noah normalerweise derjenige ist, der sich irgendwelche Dates für euch beide überlegt, darfst du heute einmal entscheiden.
+
+Du darfst dir einen ganzen Tag mit mir so zusammenstellen, wie du ihn gerne hättest, vom Aufstehen bis zum Schlafengehen.
+
+Und dein unglaublich lieber, selbstverständlich bester Noah kümmert sich darum, dass wir diesen Tag auch gemeinsam erleben werden.
+
+Ich liebe dich über alles, mein Engel.`;
+const dialog=document.createElement('dialog');dialog.id='day-planner-dialog';dialog.setAttribute('aria-labelledby','dp-title');
+dialog.innerHTML=`<div class="dp-room"><button class="dp-close" aria-label="Zurück zum Adventskalender">×</button><div class="dp-lights" aria-hidden="true">${'<i></i>'.repeat(11)}</div><header><span>12. Dezember · Du entscheidest, wir erleben es</span><h2 id="dp-title">Dein perfekter Tag mit deinem super tollen Noah</h2></header><div class="dp-scene" aria-hidden="true"><div class="dp-window"><i></i><b></b></div><div class="dp-fireplace"><div></div><i></i><i></i><b></b></div><div class="dp-tree"><i>★</i><b></b></div></div><div class="dp-table"><i class="dp-candle" aria-hidden="true"></i><button class="dp-cover" aria-label="Goldverziertes Planungsbuch öffnen"><span>Ein Tag. Tausend Möglichkeiten.</span><strong>Unser<br>perfekter Tag</strong><i>♥</i><small>Zum Öffnen antippen</small></button><div class="dp-roses" aria-hidden="true"><i></i><i></i><i></i></div></div><article class="dp-book" hidden><div class="dp-page"></div><p class="dp-status" role="status" aria-live="polite"></p><p class="dp-error" role="alert"></p></article><button class="dp-back-calendar">Zurück zum Adventskalender</button><div class="dp-particles" aria-hidden="true"></div></div>`;
+document.body.append(dialog);const $=s=>dialog.querySelector(s);let origin,busy=false,saveSequence=0;
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function report(e){$('.dp-error').textContent=e.message||'Speichern ist gerade nicht möglich. Bitte versuche es erneut.';}
+function button(text,action,cls=''){const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.onclick=action;return b;}
+function summary(s,voucher=false){const box=document.createElement('div');box.className='dp-itinerary';api.dayPlanGroups.forEach((g,i)=>{const row=document.createElement('section'),title=document.createElement('h4'),value=document.createElement('p');title.textContent=g.label;value.textContent=voucher?s.voucher.items[i]:s.choices[i]==='Eigener Vorschlag'?s.custom[i]:s.choices[i];row.append(title,value);box.append(row);});return box;}
+function mailStatus(){const status=api.dayPlanMailStatus();$('.dp-status').textContent=status==='accepted'?'Dein Tagesplan wurde an Formspree übergeben.':status==='suppressed'?'Adminmodus: Dein Gutschein ist gespeichert. Es wird keine E-Mail verschickt.':['failed','uncertain'].includes(status)?'Dein Gutschein ist gespeichert. Bitte prüfe den Versandhinweis im Adventskalender.':'Dein Gutschein ist gespeichert. Die E-Mail wartet auf Übermittlung'+(!navigator.onLine?' – du bist offline.':'.');}
+function render(s){
+ $('.dp-cover').hidden=s.page!==-1;$('.dp-book').hidden=s.page===-1;$('.dp-status').textContent='';$('.dp-error').textContent='';const page=$('.dp-page');page.replaceChildren();if(s.page===-1)return;
+ const kicker=document.createElement('span');kicker.className='dp-kicker';kicker.textContent=s.confirmedAt?'Dein persönlicher Gutschein':s.page===0?'Für dich, mein Engel':s.page===5?'So sieht unser Tag aus':`Kapitel ${s.page} von 4`;page.append(kicker);
+ if(s.confirmedAt){const title=document.createElement('h3');title.textContent=s.voucher.title;const date=document.createElement('p');date.textContent=s.voucher.date;const closing=document.createElement('p');closing.className='dp-closing';closing.textContent='Dein super toller Noah freut sich schon unglaublich darauf, diesen Tag mit dir zu verbringen.\n\nIch liebe dich über alles, mein Engel.';page.append(title,summary(s,true),date,closing);page.classList.add('dp-voucher');mailStatus();return;}
+ page.classList.remove('dp-voucher');
+ if(s.page===0){const text=document.createElement('div');text.className='dp-letter';text.textContent=letter;page.append(text,button('Dann lass uns mal planen!',()=>navigate(1),'dp-primary'));return;}
+ if(s.page===5){const title=document.createElement('h3');title.textContent='Unser perfekter Tag';const question=document.createElement('p');question.textContent='Na, meine wunderschöne Polonesische Prinzessin, bist du mit deinem perfekten Tag zufrieden?';const note=document.createElement('p');note.className='dp-notice';note.textContent='Beim Bestätigen wird dein fertiger Tagesplan mit allen eigenen Vorschlägen an Noah gesendet.';page.append(title,summary(s),question,note,button('Ich möchte noch etwas ändern',()=>navigate(1)),button('YAAAAY, MEIN PERFEKTER TAG!',confirm,'dp-primary'));return;}
+ const index=s.page-1,g=api.dayPlanGroups[index],title=document.createElement('h3');title.textContent=g.title;page.append(title);
+ const grid=document.createElement('div');grid.className='dp-choices';grid.setAttribute('role','group');grid.setAttribute('aria-label',g.title);
+ const customLabel=document.createElement('label');customLabel.className='dp-custom';customLabel.textContent='Dein eigener Vorschlag';const input=document.createElement('textarea');input.rows=3;input.maxLength=600;input.value=s.custom[index];customLabel.append(input);customLabel.hidden=s.choices[index]!=='Eigener Vorschlag';
+ g.options.forEach((option,i)=>{const card=button('',async()=>{if(busy)return;try{const next=await api.dayPlanAction({type:'choice',index,value:option});if(next.confirmedAt){render(next);return;}grid.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===option)));customLabel.hidden=option!=='Eigener Vorschlag';$('.dp-status').textContent='Auswahl gespeichert.';$('.dp-error').textContent='';}catch(e){report(e);}},'dp-choice');card.dataset.choice=option;card.setAttribute('aria-pressed',String(s.choices[index]===option));const icon=document.createElement('span');icon.className='dp-icon';icon.setAttribute('aria-hidden','true');icon.textContent=g.icons[i];const label=document.createElement('span');label.textContent=option;card.append(icon,label);grid.append(card);});
+ input.oninput=async()=>{const sequence=++saveSequence;try{const next=await api.dayPlanAction({type:'custom',index,value:input.value});if(next.confirmedAt){render(next);return;}if(sequence===saveSequence)$('.dp-status').textContent='Vorschlag gespeichert.';}catch(e){report(e);}};
+ const nav=document.createElement('nav');nav.className='dp-nav';nav.setAttribute('aria-label','Buchseiten');nav.append(button('Zurück',()=>navigate(s.page-1)),button(s.page===4?'Unseren Tag ansehen':'Weiterblättern',()=>navigate(s.page+1),'dp-primary'));page.append(grid,customLabel,nav);
+}
+async function navigate(page){if(busy)return;busy=true;try{const s=await api.dayPlanAction({type:'page',page});render(s);if(motion())$('.dp-page').animate([{opacity:.3,transform:'perspective(1000px) rotateY(-16deg)',transformOrigin:'left',filter:'brightness(.8)'},{opacity:1,transform:'perspective(1000px) rotateY(0)',filter:'brightness(1)'}],{duration:650,easing:'ease-out'});$('.dp-book').scrollIntoView({behavior:motion()?'smooth':'instant',block:'start'});$('.dp-page').setAttribute('tabindex','-1');$('.dp-page').focus({preventScroll:true});}catch(e){report(e);}finally{busy=false;}}
+async function confirm(){if(busy)return;busy=true;try{const s=await api.dayPlanAction({type:'confirm'});render(s);if(motion())for(let i=0;i<32;i++){const f=document.createElement('i');f.className='dp-celebrate';f.setAttribute('aria-hidden','true');f.textContent=i%3?'✦':'♥';f.style.left=(5+Math.random()*90)+'%';dialog.append(f);const a=f.animate([{opacity:1,transform:'translateY(0) scale(.5)'},{opacity:0,transform:`translate(${(Math.random()-.5)*160}px,-350px) scale(1.3) rotate(25deg)`}],{duration:2200+Math.random()*1400});a.onfinish=()=>f.remove();}$('.dp-book').scrollIntoView({behavior:motion()?'smooth':'instant',block:'start'});}catch(e){report(e);}finally{busy=false;}}
+$('.dp-cover').onclick=()=>navigate(0);$('.dp-close').onclick=$('.dp-back-calendar').onclick=()=>dialog.close();dialog.addEventListener('close',()=>origin?.focus({preventScroll:true}));
+window.addEventListener('storage',e=>{if(e.key==='christmas-time-live-progress-2026-v1'&&dialog.open)try{const s=api.dayPlanState();if(s.confirmedAt)render(s);}catch(e){report(e);}});
+setInterval(()=>{if(dialog.open)try{if(api.dayPlanState().confirmedAt)mailStatus();}catch{}},2000);
+function show(button){if(dialog.open)return;origin=button;try{render(api.dayPlanState());}catch(e){report(e);}dialog.showModal();dialog.scrollTop=$('.dp-book').hidden?0:Math.max(0,$('.dp-book').offsetTop-20);const r=button.getBoundingClientRect();if(motion())dialog.animate([{opacity:0,transform:'scale(.06)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`},{opacity:1,transform:'scale(1)',transformOrigin:`${r.x+r.width/2}px ${r.y+r.height/2}px`}],{duration:1400,easing:'cubic-bezier(.2,.7,.2,1)'});$('.dp-close').focus({preventScroll:true});}
+window.ChristmasDayPlanner={show};
+})();
+
 const $=s=>document.querySelector(s);let stage=0,opening=false,backTimer;
 const tree=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 0H13V55H-13" fill="#73503a"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q0 78 149 35L76-105H105L40-215H62Z" fill="#234f3b"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q-54 5 0-340" fill="#173d30"/><path d="M-47-211Q0-173 50-211M-87-107Q0-54 89-107M-126 10Q0 64 127 10" fill="none" stroke="#c9a96a" stroke-width="3"/>${Array.from({length:27},(_,i)=>{let yy=-240+(i/26)*270;let xx=Math.sin(i*8.3)*(yy+350)*.37;return `<circle class="bulb" cx="${xx}" cy="${yy}" r="${i%3===0?5:3}" fill="${i%3===0?'#a64b42':'#ffe1a0'}" style="animation-delay:${i*.17}s"/>`}).join('')}<path d="M0-368L7-349 28-349 11-337 17-317 0-330-17-317-11-337-28-349-7-349Z" fill="#e7c47c"/></g>`;
 $('#forest').innerHTML=[[-5,1.25],[7,.8],[75,.9],[87,1.3]].map(([left,scale])=>`<svg class="pine" style="left:${left}%;transform:scale(${scale});transform-origin:bottom" viewBox="0 0 340 500">${tree(170,410,1.05)}</svg>`).join('');
@@ -1027,6 +1113,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===12){ChristmasDayPlanner.show(button);return;}
   if(day===11){ChristmasSnowGlobe.show(button);return;}
   if(day===10){ChristmasCapsule.show(button);return;}
   if(day===9){ChristmasWishes.show(button);return;}
@@ -1175,5 +1262,6 @@ adventDialog.addEventListener('cancel',event=>{if(bottleBusy)event.preventDefaul
 document.addEventListener('calendar-progress-changed',refreshAdventDoors);
 
 </script></body></html>
+
 
 

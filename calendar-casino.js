@@ -66,6 +66,8 @@
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
       ...(e.wishes?{Wunschjahr:'2027'}:{}),
       ...(e.capsule?{'Vollständiger Brief':e.capsule.letter,'Öffnen ab':'10.12.2027, 00:00 Uhr (Europe/Vienna)'}:{}),
+      ...(e.dayPlan?Object.fromEntries(e.dayPlan.items.map((v,i)=>[dayPlanGroups[i].label,v])):{}),
+      ...(e.dayPlan?Object.fromEntries(e.dayPlan.custom.map((v,i)=>['Eigener Vorschlag – '+dayPlanGroups[i].label,v||'—'])):{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -324,6 +326,47 @@
       s.snowGlobe=p;return JSON.parse(JSON.stringify(p));
     });
   }
-  window.ChristmasCalendar={snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  const dayPlanGroups=[
+    {title:'Wie beginnen wir unseren Tag?',label:'Morgenprogramm',options:['Gemeinsam frühstücken gehen','Frühstück im Bett','Lange ausschlafen und kuscheln','Gemeinsam Frühstück machen','Eigener Vorschlag'],icons:['☕','☀','♥','♨','✎']},
+    {title:'Was unternehmen wir?',label:'Unternehmung',options:['Shopping','Kino','Eislaufen','Gemeinsamer Ausflug','LEGO zusammenbauen','Überraschungsunternehmung','Eigener Vorschlag'],icons:['♧','▶','❄','↗','▦','✦','✎']},
+    {title:'Was essen wir am Abend?',label:'Abendessen',options:['Burger','Pizza','Asiatisch','Gemeinsam kochen','Restaurant deiner Wahl','Eigener Vorschlag'],icons:['☰','◕','♨','♡','♜','✎']},
+    {title:'Wie lassen wir den Tag ausklingen?',label:'Abendprogramm',options:['Romantischer Spaziergang','Gemütlicher Filmabend','Gemeinsam zocken','Kuscheln und reden','Spieleabend','Eigener Vorschlag'],icons:['☾','▶','✚','♥','⚄','✎']}
+  ];
+  function dayPlanState(){return read().dayPlan||{page:-1,choices:['','','',''],custom:['','','','']};}
+  function dayPlanMailStatus(){return read().events['dayplan-12-confirmed']?.status||'';}
+  function validateDayPlan(p,count=4){
+    for(let i=0;i<count;i++)if(!dayPlanGroups[i].options.includes(p.choices[i])||(p.choices[i]==='Eigener Vorschlag'&&!p.custom[i].trim()))throw Error('Bitte wähle für '+dayPlanGroups[i].label+' etwas aus und fülle deinen eigenen Vorschlag aus, falls du ihn gewählt hast.');
+  }
+  async function dayPlanAction(action){
+    const result=await change(s=>{
+      const p=s.dayPlan||{page:-1,choices:['','','',''],custom:['','','','']};
+      if(p.confirmedAt)return p;
+      if(action.type==='choice'||action.type==='custom'){
+        const i=action.index;
+        if(!Number.isInteger(i)||i<0||i>3)throw Error('Ungültige Planungsseite.');
+        if(action.type==='choice'){
+          if(!dayPlanGroups[i].options.includes(action.value))throw Error('Bitte wähle eine der Möglichkeiten.');
+          p.choices[i]=action.value;
+        }else{
+          if(typeof action.value!=='string'||action.value.length>600)throw Error('Dein Vorschlag darf höchstens 600 Zeichen lang sein.');
+          p.custom[i]=action.value;
+        }
+      }else if(action.type==='page'){
+        if(!Number.isInteger(action.page)||action.page<0||action.page>5)throw Error('Ungültige Planungsseite.');
+        if(action.page>1)validateDayPlan(p,action.page-1);
+        p.page=action.page;
+      }else if(action.type==='confirm'){
+        validateDayPlan(p);
+        const time=new Date().toISOString();
+        p.confirmedAt=time;p.page=6;
+        p.voucher={title:'Ein perfekter Tag mit deinem super tollen Noah',date:'Das konkrete Datum legen wir später gemeinsam fest.',items:p.choices.map((v,i)=>v==='Eigener Vorschlag'?p.custom[i]:v)};
+        const id='dayplan-12-confirmed';s.events[id]={...makeEvent(id,12,'Perfekter gemeinsamer Tag geplant',time),dayPlan:{items:[...p.voucher.items],custom:[...p.custom]}};
+      }else throw Error('Ungültige Aktion.');
+      s.dayPlan=p;return JSON.parse(JSON.stringify(p));
+    });
+    if(action.type==='confirm'){render();void flush();}
+    return result;
+  }
+  window.ChristmasCalendar={dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
