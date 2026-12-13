@@ -60,7 +60,7 @@
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
+      subject:e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
@@ -68,6 +68,7 @@
       ...(e.capsule?{'Vollständiger Brief':e.capsule.letter,'Öffnen ab':'10.12.2027, 00:00 Uhr (Europe/Vienna)'}:{}),
       ...(e.dayPlan?Object.fromEntries(e.dayPlan.items.map((v,i)=>[dayPlanGroups[i].label,v])):{}),
       ...(e.dayPlan?Object.fromEntries(e.dayPlan.custom.map((v,i)=>['Eigener Vorschlag – '+dayPlanGroups[i].label,v||'—'])):{}),
+      ...(e.royal?Object.fromEntries(e.royal.map((v,i)=>[['Erster königlicher Wunsch','Zweiter königlicher Wunsch','Dritter königlicher Wunsch'][i],v])):{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -367,6 +368,32 @@
     if(action.type==='confirm'){render();void flush();}
     return result;
   }
-  window.ChristmasCalendar={dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  function royalState(){return read().royal||{letterOpened:false,page:'hall',active:0,wishes:['','','']};}
+  function royalMailStatus(){return read().events['royal-13-confirmed']?.status||'';}
+  async function royalAction(action){
+    const result=await change(s=>{
+      const p=s.royal||{letterOpened:false,page:'hall',active:0,wishes:['','','']};
+      if(p.confirmedAt)return JSON.parse(JSON.stringify(p));
+      if(action.type==='wish'){
+        if(!Number.isInteger(action.index)||action.index<0||action.index>2||typeof action.value!=='string')throw Error('Dieser Wunsch konnte nicht gespeichert werden.');
+        p.wishes[action.index]=action.value;
+      }else if(action.type==='letter'){p.letterOpened=true;p.page='letter';}
+      else if(action.type==='page'){
+        if(!['hall','edit','review'].includes(action.page))throw Error('Ungültige Seite.');
+        if(action.page==='review'&&p.wishes.some(v=>!v.trim()))throw Error('Bitte trage zuerst alle drei Wünsche ein.');
+        if(action.page==='edit'){
+          if(!Number.isInteger(action.index)||action.index<0||action.index>2)throw Error('Ungültiges Pergament.');p.active=action.index;
+        }p.page=action.page;
+      }else if(action.type==='confirm'){
+        if(p.wishes.some(v=>!v.trim()))throw Error('Bitte trage zuerst alle drei Wünsche ein.');
+        const time=new Date().toISOString();p.confirmedAt=time;p.page='certificate';p.certificate={title:'Die drei königlichen Wünsche meiner Polonesischen Prinzessin',wishes:[...p.wishes]};
+        const id='royal-13-confirmed';s.events[id]={...makeEvent(id,13,'Königliche Wünsche bestätigt',time),royal:[...p.wishes]};
+      }else throw Error('Unbekannte Aktion.');
+      s.royal=p;return JSON.parse(JSON.stringify(p));
+    });
+    if(action.type==='confirm'){render();void flush();}return result;
+  }
+
+  window.ChristmasCalendar={royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
