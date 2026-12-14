@@ -1,7 +1,7 @@
 /* Two-lane runner simulation. Units are metres and seconds. No DOM or network. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RomanticRunnerCore=api;})(typeof window!=='undefined'?window:globalThis,()=>{
 'use strict';
-const MIN_SPEED=10,MAX_SPEED=22,ACCEL=.045,LANE_TIME=.18,JUMP_V=8,GRAVITY=16,SLIDE_TIME=.85;
+const MIN_SPEED=10,MAX_SPEED=22,ACCEL=.0539,LANE_TIME=.18,JUMP_V=8,GRAVITY=16,SLIDE_TIME=.85;
 const variants={jump:['log','gifts-low','fence','snow','gap'],slide:['branch','arch','garland','barrier'],block:['tree','gifts','rock','snowman','wall']};
 function rng(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296;};}
 function create(seed=1){return {seed,random:rng(seed),elapsed:0,distance:0,speed:MIN_SPEED,lane:0,x:-1.3,fromX:-1.3,switchTime:LANE_TIME,y:0,vy:0,slide:0,slidePose:0,land:0,hearts:0,rows:[],coins:[],nextZ:40,nextId:0,dead:false,events:[],hit:null};}

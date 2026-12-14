@@ -17,5 +17,5 @@ for(let seed=1;seed<=100;seed++){
  assert(!s.dead,`seed ${seed} died ${s.elapsed.toFixed(2)}s ${JSON.stringify(s.hit)}`);assert.equal(s.speed,C.MAX_SPEED);assert(s.rows.length<10&&s.coins.length<70);
  for(let i=1;i<s.rows.length;i++)assert(s.rows[i].z-s.rows[i-1].z>=C.MAX_SPEED*1.6);
 }
-s=C.create();const initial=s.speed;for(let i=0;i<120;i++){s.rows=[];s.nextZ=10000;C.step(s,1/120);}assert(Math.abs(s.speed-initial-.045)<.00001);
+s=C.create();const initial=s.speed;for(let i=0;i<120;i++){s.rows=[];s.nextZ=10000;C.step(s,1/120);}assert(Math.abs(s.speed-initial-.0539)<.00001);
 console.log('PASS all obstacle types, two lanes, lane changes in jump/slide, 100 seeds through max speed, bounded memory, continuous acceleration.');
