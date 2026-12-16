@@ -60,7 +60,7 @@
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
+      subject:e.winter?e.winter.subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
@@ -70,6 +70,7 @@
       ...(e.dayPlan?Object.fromEntries(e.dayPlan.custom.map((v,i)=>['Eigener Vorschlag – '+dayPlanGroups[i].label,v||'—'])):{}),
       ...(e.royal?Object.fromEntries(e.royal.map((v,i)=>[['Erster königlicher Wunsch','Zweiter königlicher Wunsch','Dritter königlicher Wunsch'][i],v])):{}),
       ...(e.journey?{'Insgesamt gesammelte Herzen':String(e.journey.hearts),'Gesamte benötigte Spielzeit':Math.floor(e.journey.elapsed/60)+' Minuten '+Math.floor(e.journey.elapsed%60)+' Sekunden'}:{}),
+      ...(e.winter?e.winter.fields:{}),
       Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
@@ -414,6 +415,20 @@
     });render();void flush();return value;
   }
 
-  window.ChristmasCalendar={journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  function winterState(day){if(day!==16&&day!==17)throw Error('Ungültiges Türchen.');return read().winter?.[day]||WinterGifts.initial(day);}
+  async function winterAction(day,action){
+    const result=await change(s=>{
+      if(day!==16&&day!==17)throw Error('Ungültiges Türchen.');
+      const p=WinterGifts.reduce(day,s.winter?.[day],action,new Date().toISOString());
+      if(!s.winter)s.winter={};s.winter[day]=p;
+      const id='winter-'+day+'-complete';
+      if(p.completedAt&&!s.events[id]){
+        const type=day===16?'Lebkuchenhaus fertiggestellt':'Alle fünf Tic-Tac-Toe-Schwierigkeitsgrade erfolgreich abgeschlossen';
+        s.events[id]={...makeEvent(id,day,type,p.completedAt),winter:{subject:day===16?'Weihnachtswebsite – Unser Lebkuchen-Traumhaus':'Weihnachtswebsite – Noah wurde besiegt!',fields:WinterGifts.summary(day,p)}};
+      }
+      return JSON.parse(JSON.stringify(p));
+    });void flush();return result;
+  }
+  window.ChristmasCalendar={winterState,winterAction,journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
