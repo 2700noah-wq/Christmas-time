@@ -50,9 +50,9 @@
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:e.puzzle?'[TEST] Weihnachtswebsite – Puzzle '+e.puzzle+' abgeschlossen':'[TEST] Weihnachtswebsite – '+e.type+' · Türchen '+e.day,
+      subject:e.winter?'[TEST] '+e.winter.subject:e.puzzle?'[TEST] Weihnachtswebsite – Puzzle '+e.puzzle+' abgeschlossen':'[TEST] Weihnachtswebsite – '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
-      Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
+      ...(e.winter?e.winter.fields:{}),Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
     };
@@ -227,6 +227,21 @@
     });
     render();void flush();return result;
   }
-  window.ChristmasTest={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
+  function winterState(day){if(day!==17)throw Error('Ungültiges Türchen.');return read().winter?.[day]||WinterGifts.initial(day);}
+  async function winterAction(day,action){
+    const result=await change(s=>{
+      if(day!==17)throw Error('Ungültiges Türchen.');
+      const p=WinterGifts.reduce(day,s.winter?.[day],action,new Date().toISOString());
+      if(!s.winter)s.winter={};s.winter[day]=p;
+      const id='winter-'+day+'-complete';
+      if(p.completedAt&&!s.events[id]){
+        const type=day===16?'Lebkuchenhaus fertiggestellt':'Alle fünf Tic-Tac-Toe-Schwierigkeitsgrade erfolgreich abgeschlossen';
+        s.events[id]={...makeEvent(id,day,type,p.completedAt),winter:{subject:day===16?'Weihnachtswebsite – Unser Lebkuchen-Traumhaus':'Weihnachtswebsite – Noah wurde besiegt!',fields:WinterGifts.summary(day,p)}};
+      }
+      return JSON.parse(JSON.stringify(p));
+    });void flush();return result;
+  }
+  window.ChristmasTest={winterState,winterAction,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
   render();resume();void flush();
 })();
+

@@ -1,4 +1,5 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=wheel-3-1"><link rel="stylesheet" href="ice-date.css?v=door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-1"></head><body>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102723"><title>Unser erstes Weihnachten</title><link rel="stylesheet" href="style.css?v=wheel-3-1"><link rel="stylesheet" href="ice-date.css?v=door6-1"><link rel="stylesheet" href="love-puzzle.css?v=door7-1"><link rel="stylesheet" href="winter-gifts.css?v=test17-1">
+</head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
 <section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
@@ -88,6 +89,56 @@ Ich liebe dich mein Engel</div>
 </dialog>
 <button id="sound" aria-label="Musik einschalten" aria-pressed="false">♫ <span>Musik aus</span></button></main><!-- Keep preview code atomic: proxy caches must not mix script versions. -->
 <script>
+(function(root,factory){const v=factory();if(typeof module==='object'&&module.exports)module.exports=v;else root.WinterGifts=v;})(typeof window!=='undefined'?window:globalThis,()=>{
+'use strict';
+const groups=[
+{key:'shape',title:'Hausform',items:['Kleines gemütliches Lebkuchenhaus','Klassisches zweistöckiges Lebkuchenhaus','Märchenhaftes Lebkuchenhaus','Großes Lebkuchen-Traumhaus','Lebkuchenvilla mit Balkon']},
+{key:'roof',title:'Dach',items:['Klassisches Schokoladendach','Rotes Zuckergussdach','Weißes, verschneites Dach','Rosa Zuckergussdach','Dach aus bunten Süßigkeiten','Goldverziertes Dach']},
+{key:'windows',title:'Fenster',items:['Klassische rechteckige Fenster','Runde Fenster','Herzförmige Fenster','Märchenhafte Bogenfenster','Große Panoramafenster']},
+{key:'door',title:'Eingangstür',items:['Klassische Schokoladentür','Rote Weihnachtstür','Rosa Tür','Herzförmige Tür','Goldverzierte Märchentür']},
+{key:'lights',title:'Beleuchtung',multi:true,items:['Warmweiße Lichterketten','Bunte Weihnachtsbeleuchtung','Goldene Lichterketten','Rosa Beleuchtung','Kleine leuchtende Herzen','Beleuchtete Zuckerstangen']},
+{key:'sweets',title:'Süßigkeiten',place:true,items:['Zuckerstangen','Schokoladenstücke','Gummibärchen','Bunte Bonbons','Kleine Lebkuchenfiguren','Zuckerherzen','Zuckergussverzierungen','Goldene Zuckersterne','Rosa und rote Schleifen']},
+{key:'garden',title:'Garten',place:true,items:['Verschneite Tannenbäume','Schneemann','Kleiner Gartenzaun','Zuckerstangenweg','Romantische Gartenbank','Kleiner Teich','Weihnachtsbaum','Goldene Laternen','Kleine Geschenkepakete','Herzförmige Dekorationen']}];
+const levels=['Leicht','Mittel','Schwer','Super toller Noah','Unbesiegbarer Noah'];
+const clone=x=>JSON.parse(JSON.stringify(x));
+function design(){return {shape:0,roof:0,windows:0,door:0,lights:[0],decor:[],name:'Unser kleines Traumhaus',nextId:1};}
+function initial(day){return day===16?{intro:false,design:design(),history:[],category:0,finished:false,letter:false,completedAt:null}:{intro:false,level:1,unlocked:1,completed:[],board:Array(9).fill(null),turn:'heart',starter:'heart',nextStarter:'heart',active:false,result:null,line:[],wins:0,losses:0,draws:0,rounds:0,elapsed:0,seed:1234567,letter:false,voucher:false,completedAt:null};}
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function outcome(b){for(const line of lines)if(b[line[0]]&&line.every(i=>b[i]===b[line[0]]))return {winner:b[line[0]],line};return b.every(Boolean)?{winner:'draw',line:[]}:null;}
+const minimaxCache=new Map();
+function minimax(b,who,depth=0){const key=b.map(v=>v?v[0]:"-").join("")+who+depth;if(minimaxCache.has(key))return minimaxCache.get(key);const end=outcome(b);if(end)return end.winner==='kiss'?10-depth:end.winner==='heart'?depth-10:0;const scores=[];for(let i=0;i<9;i++)if(!b[i]){b[i]=who;scores.push(minimax(b,who==='kiss'?'heart':'kiss',depth+1));b[i]=null;}const value=who==='kiss'?Math.max(...scores):Math.min(...scores);minimaxCache.set(key,value);return value;}
+function random(s){let x=s.seed|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.seed=x>>>0;return s.seed/4294967296;}
+function aiMove(s){const free=s.board.map((v,i)=>v?null:i).filter(v=>v!==null);if(!free.length)return null;const pick=a=>a[Math.floor(random(s)*a.length)];const tactical=who=>free.filter(i=>{const b=s.board.slice();b[i]=who;return outcome(b)?.winner===who;});const win=tactical('kiss'),block=tactical('heart');if(s.level===1)return pick(free);if(s.level===2){if(win.length&&random(s)<.6)return pick(win);if(block.length&&random(s)<.45)return pick(block);return pick(free);}if(s.level===3){if(win.length)return pick(win);if(block.length&&random(s)<.85)return pick(block);if(!s.board[4]&&random(s)<.6)return 4;if(random(s)<.35)return pick(free);}
+const scores=free.map(i=>{const b=s.board.slice();b[i]='kiss';return {i,v:minimax(b,'heart')};});const best=Math.max(...scores.map(x=>x.v)),good=scores.filter(x=>x.v===best),bad=scores.filter(x=>x.v<best);const error=s.level===5?.055:s.level===4?.11:.32;
+// A real legal, suboptimal move gives even the final opponent a genuine chance to lose.
+return pick(bad.length&&random(s)<error?bad:good).i;}
+function settle(s,time){const end=outcome(s.board);if(!end)return;s.result=end.winner;s.line=end.line;s.active=false;s.rounds++;s.nextStarter=s.starter==='heart'?'kiss':'heart';if(end.winner==='heart'){s.wins++;if(!s.completed.includes(s.level))s.completed.push(s.level);s.unlocked=Math.min(5,Math.max(s.unlocked,s.level+1));}else if(end.winner==='kiss')s.losses++;else s.draws++;if(s.completed.length===5){s.letter=true;s.voucher=true;if(!s.completedAt)s.completedAt=time;}}
+function reduce(day,current,a,time=new Date().toISOString()){const s=clone(current||initial(day));if(a.type==='intro'){s.intro=true;return s;}
+if(day===16){
+ if(a.type==='category'){if(Number.isInteger(a.value)&&a.value>=0&&a.value<7)s.category=a.value;return s;}
+ if(a.type==='finish'){s.finished=true;s.letter=true;if(!s.completedAt)s.completedAt=time;return s;}
+ if(a.type==='edit'){s.finished=false;return s;}
+ if(a.type==='undo'){if(s.history.length)s.design=s.history.pop();return s;}
+ const before=clone(s.design),d=s.design;let changed=false;
+ if(a.type==='select'){const g=groups.find(g=>g.key===a.key);if(!g||g.place||!Number.isInteger(a.value)||!g.items[a.value])throw Error('Ungültige Auswahl.');if(g.multi){d[a.key]=d[a.key].includes(a.value)?d[a.key].filter(v=>v!==a.value):[...d[a.key],a.value];}else d[a.key]=a.value;changed=true;}
+ if(a.type==='name'){d.name=String(a.value).slice(0,100);changed=d.name!==before.name;}
+ if(a.type==='add'){const g=groups.find(g=>g.key===a.key&&g.place);if(!g||!g.items[a.value])throw Error('Ungültige Dekoration.');if(d.decor.length>=80)throw Error('Dein Garten ist gut gefüllt. Entferne zuerst eine Dekoration.');d.decor.push({id:d.nextId++,group:a.key,item:a.value,x:Math.max(4,Math.min(96,a.x??(25+(d.nextId*13)%50))),y:Math.max(10,Math.min(92,a.y??(a.key==='garden'?80:54)))});changed=true;}
+ if(a.type==='move'){const v=d.decor.find(x=>x.id===a.id);if(v&&Number.isFinite(a.x)&&Number.isFinite(a.y)){v.x=Math.max(4,Math.min(96,a.x));v.y=Math.max(10,Math.min(92,a.y));changed=true;}}
+ if(a.type==='remove'){d.decor=d.decor.filter(v=>v.id!==a.id);changed=d.decor.length!==before.decor.length;}
+ if(a.type==='reset'){s.design=design();changed=true;}
+ if(changed){s.history.push(before);if(s.history.length>40)s.history.shift();s.finished=false;}return s;
+}
+if(day!==17)throw Error('Unbekanntes Türchen.');
+if(a.type==='time'){if(s.active&&Number.isFinite(a.seconds))s.elapsed+=Math.max(0,Math.min(10,a.seconds));return s;}
+if(a.type==='start'){if(!Number.isInteger(a.level)||a.level<1||a.level>s.unlocked)throw Error('Diese Stufe ist noch verschlossen.');if(s.active)throw Error('Bitte spiele diese Runde zuerst zu Ende.');s.level=a.level;s.board=Array(9).fill(null);s.starter=s.nextStarter;s.turn=s.starter;s.active=true;s.result=null;s.line=[];if(a.seed)s.seed=(a.seed>>>0)||1234567;return s;}
+if(a.type==='move'){if(!s.active||s.turn!=='heart'||!Number.isInteger(a.index)||a.index<0||a.index>8||s.board[a.index])throw Error('Dieses Feld kann gerade nicht gespielt werden.');s.board[a.index]='heart';settle(s,time);if(s.active)s.turn='kiss';return s;}
+if(a.type==='ai'){if(!s.active||s.turn!=='kiss')return s;const index=aiMove(s);if(index!==null)s.board[index]='kiss';settle(s,time);if(s.active)s.turn='heart';return s;}
+return s;
+}
+function summary(day,s){if(day===16){const d=s.design;return {'Name des Hauses':d.name||'Unser kleines Traumhaus',...Object.fromEntries(groups.filter(g=>!g.place).map(g=>[g.title,g.multi?d[g.key].map(i=>g.items[i]).join(', ')||'Keine':g.items[d[g.key]]])),Süßigkeiten:d.decor.filter(v=>v.group==='sweets').map(v=>groups[5].items[v.item]).join(', ')||'Keine',Gartengestaltung:d.decor.filter(v=>v.group==='garden').map(v=>groups[6].items[v.item]).join(', ')||'Keine'};}return {'Gespielte Runden':s.rounds,Siege:s.wins,Niederlagen:s.losses,Unentschieden:s.draws,'Benötigte gesamte Spielzeit':Math.floor(s.elapsed/60)+' Minuten '+Math.floor(s.elapsed%60)+' Sekunden','Freigeschalteter Gewinnergutschein':'Der offizielle Siegerinnen-Gutschein'};}
+return {groups,levels,initial,reduce,outcome,minimax,aiMove,summary};
+});
+
 /* Test-only persistent calendar, prize draw and notification outbox. */
 (() => {
   'use strict';
@@ -140,9 +191,9 @@ Ich liebe dich mein Engel</div>
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:e.puzzle?'[TEST] Weihnachtswebsite – Puzzle '+e.puzzle+' abgeschlossen':'[TEST] Weihnachtswebsite – '+e.type+' · Türchen '+e.day,
+      subject:e.winter?'[TEST] '+e.winter.subject:e.puzzle?'[TEST] Weihnachtswebsite – Puzzle '+e.puzzle+' abgeschlossen':'[TEST] Weihnachtswebsite – '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
-      Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
+      ...(e.winter?e.winter.fields:{}),Version:'Testversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
     };
@@ -317,7 +368,21 @@ Ich liebe dich mein Engel</div>
     });
     render();void flush();return result;
   }
-  window.ChristmasTest={openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
+  function winterState(day){if(day!==17)throw Error('Ungültiges Türchen.');return read().winter?.[day]||WinterGifts.initial(day);}
+  async function winterAction(day,action){
+    const result=await change(s=>{
+      if(day!==17)throw Error('Ungültiges Türchen.');
+      const p=WinterGifts.reduce(day,s.winter?.[day],action,new Date().toISOString());
+      if(!s.winter)s.winter={};s.winter[day]=p;
+      const id='winter-'+day+'-complete';
+      if(p.completedAt&&!s.events[id]){
+        const type=day===16?'Lebkuchenhaus fertiggestellt':'Alle fünf Tic-Tac-Toe-Schwierigkeitsgrade erfolgreich abgeschlossen';
+        s.events[id]={...makeEvent(id,day,type,p.completedAt),winter:{subject:day===16?'Weihnachtswebsite – Unser Lebkuchen-Traumhaus':'Weihnachtswebsite – Noah wurde besiegt!',fields:WinterGifts.summary(day,p)}};
+      }
+      return JSON.parse(JSON.stringify(p));
+    });void flush();return result;
+  }
+  window.ChristmasTest={winterState,winterAction,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction};
   render();resume();void flush();
 })();
 
@@ -690,6 +755,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===17){ChristmasNoahDuel.show(button);return;}
   if(day===7){void ChristmasLovePuzzle.show(button);return;}
   if(day===6){ChristmasIceDate.show(button);return;}
   if(day===3){void ChristmasTest.show(button);return;}
@@ -832,4 +898,124 @@ adventDialog.addEventListener('cancel',event=>{if(bottleBusy)event.preventDefaul
 
 document.addEventListener('test-progress-changed',refreshAdventDoors);
 
+(() => {
+'use strict';
+const heart='<path d="M50 85C-20 35 25-8 50 20C75-8 120 35 50 85Z"/>';
+const star='<path d="M50 5L61 35 94 36 68 56 77 88 50 69 23 88 32 56 6 36 39 35Z"/>';
+function icon(group,i){let s='';if(group==='sweets'){
+if(i===0)s='<path d="M35 90V28C35 0 75 0 75 28V37" fill="none" stroke="#fff0d6" stroke-width="15"/><path d="M28 75L42 65M28 50L42 40M30 25L45 20M57 7L61 23M69 27L81 30" stroke="#b73d53" stroke-width="6"/>';
+if(i===1)s='<rect x="19" y="18" width="64" height="70" rx="8" fill="#573022"/>'+[0,1,2,3,4,5].map(n=>`<rect x="${25+n%2*28}" y="${25+Math.floor(n/2)*19}" width="22" height="14" rx="3" fill="#8c5434" stroke="#3e261c"/>`).join('');
+if(i===2)s='<g fill="#d88942" stroke="#f7c979" stroke-width="2"><circle cx="33" cy="21" r="11"/><circle cx="68" cy="21" r="11"/><ellipse cx="50" cy="36" rx="26" ry="24"/><ellipse cx="50" cy="69" rx="24" ry="26"/><circle cx="26" cy="61" r="12"/><circle cx="74" cy="61" r="12"/><circle cx="34" cy="89" r="11"/><circle cx="66" cy="89" r="11"/></g><g fill="#613823"><circle cx="40" cy="31" r="3"/><circle cx="61" cy="31" r="3"/><ellipse cx="50" cy="43" rx="6" ry="4"/></g>';
+if(i===3)s='<path d="M25 35L5 20V75L27 64M75 35L95 20V75L74 64" fill="#eda6a9"/><circle cx="50" cy="49" r="30" fill="#bb3458" stroke="#ffe0ac" stroke-width="4"/><path d="M32 30Q70 29 66 57Q45 80 38 51Q41 38 54 46" fill="none" stroke="#ffe0ac" stroke-width="7"/>';
+if(i===4)s='<path d="M34 38C15 26 3 49 24 58L34 61 19 83Q17 98 34 92L50 73 66 92Q83 98 81 83L66 61 76 58C97 49 85 26 66 38C85 0 15 0 34 38Z" fill="#b87940" stroke="#ffe6ba" stroke-width="4"/><circle cx="43" cy="22" r="3"/><circle cx="57" cy="22" r="3"/><path d="M41 30Q50 38 59 30" stroke="#fff2ca" fill="none"/><circle cx="50" cy="49" r="4" fill="#b83750"/><circle cx="50" cy="62" r="4" fill="#b83750"/>';
+if(i===5)s='<g fill="#ef879d" stroke="#ffe5c8" stroke-width="3">'+heart+'</g>';
+if(i===6)s='<path d="M10 50Q20 5 35 50T60 50T90 50M12 80Q50 98 88 80" fill="none" stroke="#fff4df" stroke-width="8" stroke-linecap="round"/>';
+if(i===7)s='<g fill="#ecc571" stroke="#fff0bb" stroke-width="3">'+star+'</g>';
+if(i===8)s='<path d="M50 45C-5 0-5 75 50 55C105 75 105 0 50 45L30 92 20 80 10 84 45 45M55 45L90 84 80 80 70 92Z" fill="#bd3658" stroke="#ef8eaa" stroke-width="3"/><circle cx="50" cy="49" r="9" fill="#ef8eaa"/>';
+}else{
+if(i===0||i===6)s='<path d="M46 80H55V99H46" fill="#795136"/><path d="M50 0L18 35H29L8 62H24L0 87H100L76 62H92L71 35H82Z" fill="#275e50" stroke="#c5ddd0" stroke-width="3"/><path d="M50 0L30 23 45 18 53 24 65 21ZM22 47L16 57 42 56 48 61 77 54 70 45M15 71L5 82 37 81 50 86 91 80 84 71" fill="#e6ece0"/>'+(i===6?'<g fill="#e8b866"><circle cx="34" cy="35" r="4"/><circle cx="65" cy="58" r="4"/><circle cx="28" cy="75" r="4"/><circle cx="63" cy="80" r="4"/></g>':'');
+if(i===1)s='<circle cx="50" cy="71" r="28" fill="#f7f0db"/><circle cx="50" cy="33" r="21" fill="#fff7e2"/><path d="M26 19H74M35 18V2H65V18" stroke="#183c49" stroke-width="8"/><path d="M33 51Q50 59 68 49L72 61 58 61V79H48V59" fill="#b63e50"/><path d="M50 34L75 40 50 43" fill="#df944f"/><circle cx="43" cy="30" r="3"/><circle cx="60" cy="29" r="3"/><circle cx="49" cy="69" r="3"/><circle cx="49" cy="80" r="3"/>';
+if(i===2)s='<g stroke="#fff1cd" stroke-width="9"><path d="M9 35H91M9 69H91M15 15V90M50 15V90M85 15V90"/></g>';
+if(i===3)s='<path d="M22 100L44 0H63L81 100" fill="#e2d5b9"/>'+Array.from({length:6},(_,n)=>`<path d="M${10+n*4} ${90-n*15}v-10m${80-n*4} 10v-10" stroke="${n%2?'#b53350':'#fff2dc'}" stroke-width="6"/>`).join('');
+if(i===4)s='<g fill="#885339" stroke="#deb77b" stroke-width="3"><rect x="8" y="31" width="84" height="13" rx="4"/><rect x="8" y="48" width="84" height="13" rx="4"/><path d="M5 72H95V83H5Z"/><path d="M17 81V100M83 81V100M15 30V75M85 30V75"/></g>';
+if(i===5)s='<ellipse cx="50" cy="57" rx="47" ry="28" fill="#eaf0df"/><ellipse cx="50" cy="55" rx="41" ry="22" fill="#75aeb8" stroke="#e9f2df" stroke-width="5"/><path d="M20 53Q45 39 73 49M36 64Q61 56 81 59" fill="none" stroke="#c6e4df" stroke-width="3"/>';
+if(i===7)s='<path d="M50 96V57" stroke="#c99e56" stroke-width="7"/><path d="M28 55V20L50 5 72 20V55Z" fill="#ffdfa0" stroke="#ac8243" stroke-width="5"/><path d="M22 20H78" stroke="#fff1d2" stroke-width="5"/><path d="M50 22V54" stroke="#b48b4b" stroke-width="3"/>';
+if(i===8)s='<rect x="12" y="32" width="76" height="60" rx="4" fill="#ad3551" stroke="#eeb4b9" stroke-width="3"/><path d="M50 32V93M12 53H88" stroke="#f3d48f" stroke-width="10"/><path d="M50 31C8 27 33-10 50 28C67-10 92 27 50 31" fill="none" stroke="#f3d48f" stroke-width="7"/>';
+if(i===9)s='<path d="M50 100V58" stroke="#c5a26c" stroke-width="5"/><g fill="#c53e5e" stroke="#f6ca9b" stroke-width="3" transform="translate(10 0) scale(.8)">'+heart+'</g>';
+}return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}</svg>`;}
+function windowShape(type,x,y,scale=1){let shape=type===0?'<rect x="-25" y="-29" width="50" height="58" rx="5"/>':type===1?'<circle r="28"/>':type===2?'<path d="M0 29C-60-6-21-46 0-23C21-46 60-6 0 29Z"/>':type===3?'<path d="M-25 29V-4A25 25 0 0 1 25-4V29Z"/>':'<rect x="-39" y="-27" width="78" height="54" rx="5"/>';return `<g transform="translate(${x} ${y}) scale(${scale})" fill="url(#wgWindow)" stroke="#fff0d1" stroke-width="6" class="wg-window">${shape}<path d="M0-23V24M-20 3H20" fill="none" stroke="#9e603a" stroke-width="3"/></g>`;}
+function house(d,finished){const roofs=['#51302c','#a32f48','#f2eadd','#df8da4','#604657','#b88e44'];let body='';const shape=d.shape;const high=shape===1||shape===3||shape===4;const top=high?170:215;const left=shape===3?175:235,right=shape===3?625:565;body+=`<path d="M${left} ${top}H${right}V395H${left}Z" fill="url(#wgBread)" stroke="#f8e6bb" stroke-width="7"/><path d="M${right} ${top}L${right+45} ${top+22}V390L${right} 395Z" fill="#845033" stroke="#d7b27c" stroke-width="3"/>`;if(shape===2)body+=`<path d="M175 395V205H245V395M555 395V205H625V395" fill="url(#wgBread)" stroke="#ffe9bc" stroke-width="5"/><path d="M158 211L210 105 263 211M537 211L590 105 643 211" fill="${roofs[d.roof]}" stroke="#f8e5c5" stroke-width="7"/>`;
+body+=`<path d="M${left+55} ${top-35}V${top-100}H${left+95}V${top-40}" fill="#a36a40" stroke="#ffe9bf" stroke-width="5"/><g class="wg-smoke ${finished?'is-on':''}"><ellipse cx="${left+76}" cy="${top-125}" rx="12" ry="8"/><ellipse cx="${left+83}" cy="${top-145}" rx="16" ry="10"/></g><path d="M${left-30} ${top+8}L400 ${top-112} ${right+30} ${top+8}Z" fill="${roofs[d.roof]}" stroke="#f8e5c5" stroke-width="8" stroke-linejoin="round"/>`;
+for(let n=0;n<6;n++)body+=`<path d="M${left-12+n*12} ${top-n*16}Q400 ${top+18-n*17} ${right+12-n*12} ${top-n*16}" fill="none" stroke="${d.roof===5?'#ffe4a0':d.roof===2?'#d7e3dd':'#eec8ad'}" stroke-width="${d.roof===2?4:2}" opacity=".55"/>`;
+if(d.roof===4)for(let i=0;i<17;i++)body+=`<circle cx="${left+25+i*18}" cy="${top-12-Math.sin(i/16*Math.PI)*64}" r="7" fill="${['#d8688b','#e2bc66','#87b7b0'][i%3]}" stroke="#fff0cf" stroke-width="2"/>`;
+if(d.roof===5)body+=`<g transform="translate(377 ${top-82}) scale(.46)" fill="#ffe3a1">${star}</g>`;
+body+=windowShape(d.windows,left+65,high?top+65:top+85)+windowShape(d.windows,right-65,high?top+65:top+85);if(high)body+=windowShape(d.windows,left+65,top+160,.75)+windowShape(d.windows,right-65,top+160,.75);if(shape===3)body+=windowShape(d.windows,400,top+58,.7);
+const colors=['#53312a','#a52e44','#db89a0','#ae3658','#ba914b'];body+=`<g transform="translate(400 345)" fill="${colors[d.door]}" stroke="#ffe6ae" stroke-width="5">${d.door===3?'<path d="M-32 48V-6C-60-50-14-71 0-44C14-71 60-50 32-6V48Z"/>':d.door===4?'<path d="M-32 48V-24Q0-73 32-24V48Z"/>':'<rect x="-32" y="-49" width="64" height="97" rx="12"/>'}<circle cx="19" cy="4" r="4" fill="#f4d296"/><path d="M-19-31H18V-6H-19Z" fill="#f6d79a" stroke-width="2"/></g>`;
+if(shape===4)body+='<g stroke="#fff0d0" stroke-width="5" fill="#b8814d"><path d="M315 277H485V294H315Z"/><path d="M322 244V278M348 244V278M374 244V278M400 244V278M426 244V278M452 244V278M478 244V278M315 243H485"/></g>';
+for(const type of d.lights){const colors=['#fff0bf','#ee7e9c','#ffcc70','#f0a1c3','#f69db2','#ffebc1'];if(type<4){for(let i=0;i<16;i++)body+=`<circle class="wg-light" cx="${left-15+i*(right-left+30)/15}" cy="${top+18+Math.sin(i/15*Math.PI)*12+type*8}" r="4" fill="${type===1?['#db5268','#78b2a1','#f2cd7a'][i%3]:colors[type]}"/>`;}else if(type===4){for(let i=0;i<5;i++)body+=`<g class="wg-light" transform="translate(${left+25+i*(right-left-50)/4} ${top+30}) scale(.16)" fill="#f79eb2">${heart}</g>`;}else body+=`<g transform="translate(${left-42} 320) scale(.45)">${icon('sweets',0).replace(/<svg[^>]*>|<\/svg>/g,'')}</g><g transform="translate(${right-5} 320) scale(.45)">${icon('sweets',0).replace(/<svg[^>]*>|<\/svg>/g,'')}</g>`;}
+return `<svg viewBox="0 0 800 500" aria-label="Dein gestaltetes Lebkuchenhaus" role="img"><defs><linearGradient id="wgBread" x2="1" y2="1"><stop stop-color="#d6a86a"/><stop offset=".5" stop-color="#b87b42"/><stop offset="1" stop-color="#80502f"/></linearGradient><radialGradient id="wgWindow"><stop stop-color="#fff5c3"/><stop offset="1" stop-color="#d99b50"/></radialGradient></defs><ellipse cx="400" cy="410" rx="280" ry="40" fill="#d8e6df"/><path d="M365 500L382 390H420L480 500" fill="#f2ead5" stroke="#b9cbc6" stroke-width="3"/><g class="wg-house-art">${body}</g></svg>`;}
+function landscape(){return `<svg viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="wgSky" x2="0" y2="1"><stop stop-color="#132c43"/><stop offset="1" stop-color="#8bacb4"/></linearGradient></defs><path d="M0 0H1000V650H0Z" fill="url(#wgSky)"/><circle cx="820" cy="110" r="35" fill="#f6e5bb"/>${Array.from({length:35},(_,i)=>`<circle cx="${i*113%1000}" cy="${i*41%280}" r="${i%4?1:2}" fill="#ffe7b0"/>`).join('')}<path d="M0 450L130 210 270 420 450 140 640 420 790 230 1000 440V650H0Z" fill="#71929e"/><path d="M386 242L450 140 516 244 467 218 450 235 434 214ZM88 291L130 210 174 288 132 269Z" fill="#d9e8e4"/><path d="M0 500Q250 420 500 490T1000 470V650H0Z" fill="#c7dcd7"/>${[10,100,850,940].map((x,i)=>`<g transform="translate(${x} ${325+i%2*30}) scale(1.2)">${icon('garden',0).replace(/<svg[^>]*>|<\/svg>/g,'')}</g>`).join('')}<g fill="#95745b" stroke="#f0e2c9" stroke-width="5"><path d="M150 450V390H235V450M130 390L192 340 255 390Z"/><path d="M730 460V400H800V460M715 400L765 360 815 400Z"/></g><g fill="#ffe2a0"><path d="M170 414H184V433H170ZM203 414H217V433H203ZM752 419H774V441H752Z"/></g><path d="M0 170Q250 300 500 170T1000 170" fill="none" stroke="#c09b61" stroke-width="2"/>${Array.from({length:20},(_,i)=>`<circle cx="${i*53}" cy="${170+Math.sin(i*53/500*Math.PI)*65}" r="4" fill="#ffdea0"/>`).join('')}</svg>`;}
+function room(){return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#233e48" d="M0 0H1000V700H0Z"/><path fill="#62463f" d="M0 530H1000V700H0Z"/><path d="M65 85H335V380H65Z" fill="#143349" stroke="#b38c54" stroke-width="12"/><path d="M75 320L130 230 190 300 255 210 325 325V370H75" fill="#c3d6d3"/><path d="M200 85V380M65 225H335" stroke="#b38c54" stroke-width="8"/><circle cx="280" cy="145" r="22" fill="#f8e6b7"/><path d="M420 340H700V540H420Z" fill="#80665a" stroke="#d4b68a" stroke-width="8"/><path d="M470 520V420Q560 340 650 420V520Z" fill="#152931"/><path class="wg-flame" d="M500 520Q465 460 535 422Q520 480 562 454Q555 402 593 394Q660 489 620 520Z" fill="#e9a15b"/><path class="wg-flame" d="M535 520Q520 469 566 462Q578 491 592 472Q625 510 602 520Z" fill="#ffe5a0"/><path d="M398 332H725" stroke="#e0c397" stroke-width="24"/><g transform="translate(760 190) scale(3.2)">${icon('garden',6).replace(/<svg[^>]*>|<\/svg>/g,'')}</g><path d="M0 55Q240 180 480 55T1000 55" stroke="#bd9b61" stroke-width="3" fill="none"/>${Array.from({length:28},(_,i)=>`<circle cx="${i*37}" cy="${55+Math.sin(i*37/480*Math.PI)*65}" r="5" fill="#ffe4a6"/>`).join('')}<g fill="#f0d7b1"><rect x="440" y="277" width="17" height="43"/><rect x="665" y="270" width="17" height="50"/></g><g fill="#ffcf80"><ellipse cx="449" cy="270" rx="5" ry="10"/><ellipse cx="673" cy="263" rx="5" ry="10"/></g><path d="M540 325Q520 275 560 257M572 325Q600 290 585 270" stroke="#48785a" stroke-width="5"/><g fill="#b83355" stroke="#e58396" stroke-width="2"><circle cx="558" cy="255" r="17"/><circle cx="587" cy="270" r="16"/></g></svg>`;}
+const noah=`<svg viewBox="0 0 160 185" aria-hidden="true"><path d="M22 185Q17 117 79 113Q145 116 140 185" fill="#264b5b" stroke="#d0b078" stroke-width="3"/><path d="M64 106V129L80 146 96 129V106" fill="#e4b394"/><ellipse cx="80" cy="71" rx="43" ry="50" fill="#e9bd9d"/><path d="M36 80Q19 27 44 19Q76-9 111 19Q140 20 126 78L115 51 98 36 90 60 72 37 61 60 49 48Z" fill="#493832"/><path d="M49 73Q59 67 68 73M93 73Q104 67 113 73" fill="none" stroke="#65473c" stroke-width="4"/><ellipse cx="60" cy="78" rx="4" ry="5" fill="#253d3e"/><ellipse cx="102" cy="78" rx="4" ry="5" fill="#253d3e"/><path d="M64 99Q81 113 98 98" fill="none" stroke="#915d50" stroke-width="3"/><path d="M50 135L80 157 110 135" fill="none" stroke="#e3bd78" stroke-width="3"/></svg>`;
+function symbol(who){return who==='heart'?`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#c54464" stroke="#f2a4b1" stroke-width="2">${heart}</g></svg>`:who==='kiss'?'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M6 48Q26 10 48 31Q68 9 94 48Q70 89 48 72Q24 91 6 48" fill="#dc7c8b" stroke="#ffb7bd" stroke-width="2"/><path d="M8 48Q31 56 49 47Q68 57 92 48Q63 69 49 59Q31 70 8 48" fill="#90304e"/></svg>':'';}
+window.WinterGiftArt={icon,house,landscape,room,noah,symbol};
+})();
+
+(() => {
+'use strict';
+const G=WinterGifts,A=WinterGiftArt,api=ChristmasTest;
+const texts={
+houseIntro:`Mein Engel,
+
+da ich hoffentlich irgendwann mit dir unser eigenes kleines Zuhause gestalten darf, hat dein super toller Noah beschlossen, dass wir heute schon einmal ein bisschen üben können.
+
+Da ein richtiges Haus zurzeit leider ein kleines bisschen außerhalb meines Budgets liegt, darfst du dir heute wenigstens dein eigenes Lebkuchenhaus bauen.
+
+Du darfst es genauso gestalten, wie du es gerne hättest, und deiner Kreativität freien Lauf lassen.
+
+Ich freue mich schon unglaublich auf den Tag, an dem wir hoffentlich nicht nur ein kleines virtuelles Lebkuchenhaus, sondern unser richtiges gemeinsames Zuhause gestalten werden.
+
+Ich liebe dich über alles, mein Engel.`,
+houseEnd:`Mein Engel,
+
+jetzt haben wir tatsächlich schon unser erstes kleines gemeinsames Haus.
+
+Gut, es besteht zwar hauptsächlich aus Lebkuchen, Schokolade und irgendwelchen Süßigkeiten, aber irgendwo müssen wir ja anfangen.
+
+Ich hoffe wirklich, dass wir irgendwann gemeinsam in unserem eigenen Zuhause sitzen, uns darüber streiten, welche Farbe unsere Wände haben sollen, und darüber diskutieren, wer heute aufstehen und das Licht ausschalten muss.
+
+Und ganz egal, wie unser zukünftiges Zuhause einmal aussehen wird, solange du bei mir bist, wird es für mich das schönste Zuhause der Welt sein.
+
+Ich liebe dich wirklich über alles, mein Engel.`,
+duelIntro:`Mein Engel,
+
+da dein super toller, unglaublich lieber und selbstverständlich bester Noah nicht nur wunderschön, sondern natürlich auch unglaublich intelligent ist, hat er sich heute etwas ganz Besonderes für dich überlegt.
+
+Du darfst gegen mich in Tic-Tac-Toe antreten und versuchen, mich in fünf verschiedenen Schwierigkeitsgraden zu besiegen.
+
+Ob du es tatsächlich schaffen wirst, deinen unglaublich talentierten Noah zu besiegen, ist natürlich eine ganz andere Frage.
+
+Aber falls du es tatsächlich schaffen solltest, wartet am Ende eine kleine romantische Belohnung auf dich.
+
+Ich wünsche dir viel Glück, mein Engel. Du wirst es brauchen.
+
+Ich liebe dich über alles.`,
+duelEnd:`Mein Engel,
+
+jetzt hast du es tatsächlich geschafft, deinen unglaublich talentierten, selbstverständlich besten und angeblich unbesiegbaren Noah zu besiegen.
+
+Ich muss wohl schweren Herzens zugeben, dass du heute tatsächlich besser warst als ich.
+
+Aber wenn ich schon gegen jemanden verlieren muss, dann verliere ich doch am liebsten gegen dich.
+
+Und auch wenn du heute alle fünf Schwierigkeitsgrade gewonnen hast, gab es eine Sache, die du dir eigentlich gar nicht erst hättest erspielen müssen.
+
+Mein Herz hast du nämlich schon lange gewonnen.
+
+Ich liebe dich wirklich über alles, mein Engel.`};
+let ctx;function tone(kind){if(document.querySelector('#sound')?.getAttribute('aria-pressed')!=='true')return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();void ctx.resume();const freqs=kind==='win'?[523,659,784,1047]:kind==='loss'?[392,330]:kind==='draw'?[440,523]:kind==='ai'?[392]:[659,784];freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.12;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.7);});}catch{}}
+function confetti(d){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<32;i++){const p=document.createElement('i');p.className='wg-confetti';p.textContent=i%3?'✦':'♥';p.style.left=(20+Math.random()*60)+'%';d.append(p);const a=p.animate([{opacity:0,transform:'translateY(0) scale(.5)'},{opacity:1,offset:.12},{opacity:0,transform:`translate(${(Math.random()-.5)*230}px,-${150+Math.random()*320}px) rotate(140deg)`}],{duration:2200+Math.random()*1500,easing:'ease-out'});a.onfinish=()=>p.remove();}}
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function shell(id,title,scene){const d=document.createElement('dialog');d.id=id;d.className='wg-dialog';d.setAttribute('aria-label',title);d.innerHTML=`<div class="wg-background">${scene}</div><div class="wg-snow" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i style="left:${i*37%100}%;animation-delay:-${i*.6}s;animation-duration:${8+i%6}s"></i>`).join('')}</div><div class="wg-shell"><button class="wg-close" aria-label="Zurück zum Adventskalender">×</button><header><span>NUR FÜR DICH, MEIN ENGEL</span><h2>${title}</h2></header><div class="wg-content"></div><p class="wg-status" role="status"></p><p class="wg-error" role="alert"></p></div><div class="wg-letter-layer" hidden><article class="wg-paper" tabindex="-1"><span>EIN BRIEF VON DEINEM NOAH</span><div class="wg-letter-text"></div><button class="wg-letter-back"></button></article></div>`;document.body.append(d);return d;}
+function showLetter(d,text,label,back){const l=d.querySelector('.wg-letter-layer');d.scrollTop=0;d.style.overflowY='hidden';d.querySelector('.wg-letter-text').textContent=text;const b=d.querySelector('.wg-letter-back');b.textContent=label;b.onclick=async()=>{try{await back?.();l.hidden=true;d.style.overflowY='auto';}catch(e){d.querySelector('.wg-error').textContent=e.message;}};l.hidden=false;l.scrollTop=0;d.querySelector('.wg-paper').focus({preventScroll:true});}
+const duel=shell('noah-duel17','Das Duell gegen deinen super tollen Noah',A.room());let ts,duelOrigin,aiTimer,epoch=0,tickAt=0,duelBusy=false,screen='select',saying='',lastComment={};const D=q=>duel.querySelector(q);
+function say(kind){const list=comments[kind],ids=list.map((_,i)=>i).filter(i=>i!==lastComment[kind]);const i=ids[Math.floor(Math.random()*ids.length)];lastComment[kind]=i;saying=list[i];}
+function stats(){return `<div class="wg-stats"><span><b>${ts.wins}</b> Siege</span><span><b>${ts.losses}</b> Niederlagen</span><span><b>${ts.draws}</b> Unentschieden</span><span><b>${ts.rounds}</b> Runden</span></div><p class="wg-small">${ts.unlocked} von 5 Stufen freigeschaltet · ${ts.completed.length} von 5 besiegt · ${Math.floor(ts.elapsed/60)}:${String(Math.floor(ts.elapsed%60)).padStart(2,'0')} Spielzeit</p>`;}
+function duelRender(){const content=D('.wg-content');if(!ts.intro){content.innerHTML='<div class="wg-intro"><button class="wg-envelope">Eine Herausforderung von Noah<span>Öffne mich</span></button></div>';D('.wg-envelope').onclick=()=>showLetter(duel,texts.duelIntro,'Na warte, Noah!',async()=>{ts=await api.winterAction(17,{type:'intro'});duelRender();});return;}
+if(screen==='voucher'){content.innerHTML=`<article class="wg-voucher"><span class="wg-crown">♛</span><h3>Der offizielle Siegerinnen-Gutschein</h3><p>Dieser Gutschein berechtigt meine wunderschöne Siegerin zu:</p><ul><li>Einem gemeinsamen Date ihrer Wahl</li><li>Ganz vielen Küsschen</li><li>Einer extra langen Umarmung</li><li>Dem offiziellen Recht, ihren Noah daran zu erinnern, dass sie besser in Tic-Tac-Toe ist als er</li></ul><p>Ausgestellt von: Deinem besiegten, aber selbstverständlich immer noch super tollen Noah.</p><p>Gültigkeit: Unbegrenzt.</p><button data-duel="select">Zur Schwierigkeitsauswahl zurückkehren</button><button data-duel="letter">Abschlussbrief erneut lesen</button></article>`;return;}
+if(screen==='select'&&!ts.active){content.innerHTML=`<div class="wg-duel-lounge"><div class="wg-noah">${A.noah}</div><p class="wg-bubble">${escape(saying||'Na, mein Engel, welche Herausforderung darf es sein?')}</p></div><div class="wg-levels">${G.levels.map((v,i)=>`<button data-level="${i+1}" ${i+1>ts.unlocked?'disabled':''}><span>${i+1}</span><b>${v}</b><small>${ts.completed.includes(i+1)?'Besiegt · erneut spielen':i+1>ts.unlocked?'Noch verschlossen':'Bereit für dein Duell'}</small></button>`).join('')}</div>${stats()}${ts.letter?'<button class="wg-gold" data-duel="letter">Deinen Siegerinnen-Brief lesen</button><button data-duel="voucher">Gewinnergutschein ansehen</button>':''}`;return;}
+content.innerHTML=`<div class="wg-duel-lounge ${ts.completed.length===5?'wg-champion':''}"><div class="wg-noah">${A.noah}${ts.completed.length===5?'<span class="wg-crown">♛</span>':''}</div><p class="wg-bubble">${escape(saying)}</p></div><section class="wg-game-table"><h3>${G.levels[ts.level-1]}</h3><p class="wg-turn" role="status">${ts.result?ts.result==='heart'?'Du hast gewonnen!':ts.result==='kiss'?'Noah gewinnt diese Runde.':'Unentschieden.':ts.turn==='kiss'?'Noah denkt nach …':'Du bist dran – setze dein Herz.'}</p><div class="wg-board" aria-label="Tic-Tac-Toe-Spielfeld">${ts.board.map((v,i)=>`<button data-cell="${i}" ${v||ts.turn==='kiss'||!ts.active?'disabled':''} class="${ts.line.includes(i)?'wg-winning':''}" aria-label="Reihe ${Math.floor(i/3)+1}, Spalte ${i%3+1}: ${v==='heart'?'Dein Herz':v==='kiss'?'Noahs Kuss':'frei'}">${A.symbol(v)}</button>`).join('')}</div>${ts.result?`<div class="wg-result"><h3>${ts.result==='heart'?'Glückwunsch, meine wunderschöne Siegerin!':ts.result==='kiss'?'Eine Revanche, mein Engel?':'Zwei unglaublich talentierte Menschen.'}</h3><button data-duel="replay">Erneut spielen</button>${ts.result==='heart'&&ts.level<5?'<button class="wg-gold" data-duel="next">Nächster Schwierigkeitsgrad</button>':''}<button data-duel="select">Zur Schwierigkeitsauswahl zurückkehren</button></div>`:'<button data-duel="pause">Pause</button>'}</section>${stats()}${ts.completed.length===5?'<section class="wg-victory"><h3>Unglaublich! Du hast deinen super tollen Noah besiegt!</h3><p>Die offiziell beste Tic-Tac-Toe-Spielerin und Siegerin über Noah.</p><button class="wg-envelope" data-duel="letter">Eine Belohnung für dich<span>Mein Herz hast du schon gewonnen.</span></button></section>':''}`;}
+async function duelAction(a){const token=epoch;try{const before=ts?.completed.length||0;ts=await api.winterAction(17,a);if(token!==epoch||!duel.open)return;if(a.type==='start')say('start');if(a.type==='move'||a.type==='ai'){if(ts.result){say(ts.result);tone(ts.result==='heart'?'win':ts.result==='kiss'?'loss':'draw');if(ts.result==='heart')confetti(duel);}else{say('play');tone(a.type==='ai'?'ai':'place');}}duelRender();if(before<5&&ts.completed.length===5)confetti(duel);scheduleAI();}catch(e){D('.wg-error').textContent=e.message;} }
+function scheduleAI(){clearTimeout(aiTimer);if(!duel.open||document.hidden||!ts.active||ts.turn!=='kiss'||screen==='paused')return;const token=epoch;aiTimer=setTimeout(async()=>{if(token!==epoch||!duel.open)return;await duelAction({type:'ai'});},700);}
+async function start(level){screen='play';await duelAction({type:'start',level,seed:crypto.getRandomValues(new Uint32Array(1))[0]});tickAt=performance.now();}
+function pause(){clearTimeout(aiTimer);screen='paused';D('.wg-content').innerHTML='<section class="wg-pause"><h3>Eine kleine Verschnaufpause</h3><p>Deine Runde bleibt gespeichert.</p><button data-duel="resume">Duell fortsetzen</button></section>';}
+duel.addEventListener('click',async e=>{const cell=e.target.closest('[data-cell]'),level=e.target.closest('[data-level]'),button=e.target.closest('[data-duel]');if(duelBusy)return;duelBusy=true;try{if(cell){await duelAction({type:'move',index:Number(cell.dataset.cell)});return;}if(level){await start(Number(level.dataset.level));return;}if(!button)return;const a=button.dataset.duel;if(a==='replay')await start(ts.level);if(a==='next')await start(ts.level+1);if(a==='select'){screen='select';duelRender();}if(a==='pause')pause();if(a==='resume'){screen='play';tickAt=performance.now();duelRender();scheduleAI();}if(a==='letter'&&ts.letter){showLetter(duel,texts.duelEnd,'Meinen Siegerinnen-Gutschein ansehen',()=>{screen='voucher';duelRender();});}if(a==='voucher'&&ts.voucher){screen='voucher';duelRender();}}finally{duelBusy=false;}});
+async function saveTime(){const now=performance.now();if(tickAt&&duel.open&&ts?.active&&screen!=='paused'&&!document.hidden){const seconds=(now-tickAt)/1000;try{ts=await api.winterAction(17,{type:'time',seconds});}catch(e){D('.wg-error').textContent=e.message;}}tickAt=now;}
+setInterval(()=>void saveTime(),1000);document.addEventListener('visibilitychange',()=>{tickAt=performance.now();if(document.hidden)clearTimeout(aiTimer);else scheduleAI();});
+function closeDuel(){void saveTime();epoch++;clearTimeout(aiTimer);duel.close();duelOrigin?.focus();}D('.wg-close').onclick=closeDuel;duel.addEventListener('cancel',e=>{e.preventDefault();if(!D('.wg-letter-layer').hidden){D('.wg-letter-layer').hidden=true;duel.style.overflowY='auto';}else closeDuel();});
+function showDuel(b){duelOrigin=b;duel.style.overflowY='auto';D('.wg-letter-layer').hidden=true;epoch++;ts=api.winterState(17);screen=ts.active||ts.result?'play':'select';say(ts.result||'start');duelRender();duel.showModal();tickAt=performance.now();D('.wg-close').focus();scheduleAI();}
+window.ChristmasNoahDuel={show:showDuel};
+})();
+
 </script></body></html>
+
