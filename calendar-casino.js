@@ -60,7 +60,7 @@
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:e.winter?e.winter.subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
+      subject:e.rescue?'Weihnachtswebsite – Weihnachten wurde gerettet':e.winter?e.winter.subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
@@ -71,7 +71,7 @@
       ...(e.royal?Object.fromEntries(e.royal.map((v,i)=>[['Erster königlicher Wunsch','Zweiter königlicher Wunsch','Dritter königlicher Wunsch'][i],v])):{}),
       ...(e.journey?{'Insgesamt gesammelte Herzen':String(e.journey.hearts),'Gesamte benötigte Spielzeit':Math.floor(e.journey.elapsed/60)+' Minuten '+Math.floor(e.journey.elapsed%60)+' Sekunden'}:{}),
       ...(e.winter?e.winter.fields:{}),
-      Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
+      ...(e.rescue?{'Anzahl der gesammelten Geschenke':String(e.rescue.gifts),'Gesamte benötigte Spielzeit':Math.floor(e.rescue.elapsed/60)+' Minuten '+Math.floor(e.rescue.elapsed%60)+' Sekunden'}:{}),Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
     };
@@ -429,6 +429,21 @@
       return JSON.parse(JSON.stringify(p));
     });void flush();return result;
   }
-  window.ChristmasCalendar={winterState,winterAction,journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  function rescueState(){return read().rescue18||{levels:{},letterUnlocked:false,voucherUnlocked:false,totalElapsed:0};}
+  async function rescueResult(result){
+    const value=await change(s=>{
+      const p=s.rescue18||{levels:{},letterUnlocked:false,voucherUnlocked:false,totalElapsed:0};
+      const n=result.level,limits=[10,12,15,18,20];
+      if(!Number.isInteger(n)||n<1||n>5||(n>1&&!p.levels[n-1])||!Number.isInteger(result.hearts)||result.hearts<0||result.hearts>limits[n-1]||!Number.isFinite(result.elapsed)||result.elapsed<0||!Number.isFinite(result.totalElapsed)||result.totalElapsed<0)throw Error('Ungültiges Levelergebnis.');
+      const old=p.levels[n];p.levels[n]={first:old?.first||{hearts:result.hearts,elapsed:result.elapsed},bestHearts:Math.max(old?.bestHearts||0,result.hearts),bestTime:Math.min(old?.bestTime??Infinity,result.elapsed)};
+      p.totalElapsed=Math.max(p.totalElapsed,result.totalElapsed);
+      if([1,2,3,4,5].every(i=>p.levels[i])&&!p.letterUnlocked){
+        p.letterUnlocked=true;p.voucherUnlocked=true;p.completedAt=new Date().toISOString();
+        const id='rescue-18-complete';s.events[id]={...makeEvent(id,18,'Alle fünf Level erfolgreich abgeschlossen',p.completedAt),rescue:{gifts:Object.values(p.levels).reduce((a,v)=>a+v.first.hearts,0),elapsed:p.totalElapsed}};
+      }
+      s.rescue18=p;return JSON.parse(JSON.stringify(p));
+    });void flush();return value;
+  }
+  window.ChristmasCalendar={rescueState,rescueResult,winterState,winterAction,journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();

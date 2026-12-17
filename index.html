@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="runner-game.css?v=runner-1">
 <link rel="stylesheet" href="rose-garden.css?v=15-1">
 <link rel="stylesheet" href="winter-gifts.css?v=16-17-1">
+<link rel="stylesheet" href="rescue-game.css?v=18-1">
 </head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
@@ -205,7 +206,7 @@ return {groups,levels,initial,reduce,outcome,minimax,aiMove,summary};
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:e.winter?e.winter.subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
+      subject:e.rescue?'Weihnachtswebsite – Weihnachten wurde gerettet':e.winter?e.winter.subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
@@ -216,7 +217,7 @@ return {groups,levels,initial,reduce,outcome,minimax,aiMove,summary};
       ...(e.royal?Object.fromEntries(e.royal.map((v,i)=>[['Erster königlicher Wunsch','Zweiter königlicher Wunsch','Dritter königlicher Wunsch'][i],v])):{}),
       ...(e.journey?{'Insgesamt gesammelte Herzen':String(e.journey.hearts),'Gesamte benötigte Spielzeit':Math.floor(e.journey.elapsed/60)+' Minuten '+Math.floor(e.journey.elapsed%60)+' Sekunden'}:{}),
       ...(e.winter?e.winter.fields:{}),
-      Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
+      ...(e.rescue?{'Anzahl der gesammelten Geschenke':String(e.rescue.gifts),'Gesamte benötigte Spielzeit':Math.floor(e.rescue.elapsed/60)+' Minuten '+Math.floor(e.rescue.elapsed%60)+' Sekunden'}:{}),Version:'Liveversion',Ereignis:e.type,Datum:time.toLocaleDateString('de-AT',{timeZone:'Europe/Vienna'}),
       Uhrzeit:time.toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour12:false}),
       Zeitzone:'Europe/Vienna',Türchennummer:String(e.day),Gewinn:e.prize||'—',Ereignis_ID:e.id
     };
@@ -574,7 +575,22 @@ return {groups,levels,initial,reduce,outcome,minimax,aiMove,summary};
       return JSON.parse(JSON.stringify(p));
     });void flush();return result;
   }
-  window.ChristmasCalendar={winterState,winterAction,journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  function rescueState(){return read().rescue18||{levels:{},letterUnlocked:false,voucherUnlocked:false,totalElapsed:0};}
+  async function rescueResult(result){
+    const value=await change(s=>{
+      const p=s.rescue18||{levels:{},letterUnlocked:false,voucherUnlocked:false,totalElapsed:0};
+      const n=result.level,limits=[10,12,15,18,20];
+      if(!Number.isInteger(n)||n<1||n>5||(n>1&&!p.levels[n-1])||!Number.isInteger(result.hearts)||result.hearts<0||result.hearts>limits[n-1]||!Number.isFinite(result.elapsed)||result.elapsed<0||!Number.isFinite(result.totalElapsed)||result.totalElapsed<0)throw Error('Ungültiges Levelergebnis.');
+      const old=p.levels[n];p.levels[n]={first:old?.first||{hearts:result.hearts,elapsed:result.elapsed},bestHearts:Math.max(old?.bestHearts||0,result.hearts),bestTime:Math.min(old?.bestTime??Infinity,result.elapsed)};
+      p.totalElapsed=Math.max(p.totalElapsed,result.totalElapsed);
+      if([1,2,3,4,5].every(i=>p.levels[i])&&!p.letterUnlocked){
+        p.letterUnlocked=true;p.voucherUnlocked=true;p.completedAt=new Date().toISOString();
+        const id='rescue-18-complete';s.events[id]={...makeEvent(id,18,'Alle fünf Level erfolgreich abgeschlossen',p.completedAt),rescue:{gifts:Object.values(p.levels).reduce((a,v)=>a+v.first.hearts,0),elapsed:p.totalElapsed}};
+      }
+      s.rescue18=p;return JSON.parse(JSON.stringify(p));
+    });void flush();return value;
+  }
+  window.ChristmasCalendar={rescueState,rescueResult,winterState,winterAction,journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
 
@@ -1531,6 +1547,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===18){ChristmasRescue.show(button);return;}
   if(day===16){ChristmasGingerbread.show(button);return;}
   if(day===17){ChristmasNoahDuel.show(button);return;}
   if(day===15){ChristmasRoseGarden.show(button);return;}
@@ -1875,6 +1892,186 @@ setInterval(()=>void saveTime(),1000);document.addEventListener('visibilitychang
 function closeDuel(){void saveTime();epoch++;clearTimeout(aiTimer);duel.close();duelOrigin?.focus();}D('.wg-close').onclick=closeDuel;duel.addEventListener('cancel',e=>{e.preventDefault();if(!D('.wg-letter-layer').hidden){D('.wg-letter-layer').hidden=true;duel.style.overflowY='auto';}else closeDuel();});
 function showDuel(b){duelOrigin=b;duel.style.overflowY='auto';D('.wg-letter-layer').hidden=true;epoch++;ts=api.winterState(17);screen=ts.active||ts.result?'play':'select';say(ts.result||'start');duelRender();duel.showModal();tickAt=performance.now();D('.wg-close').focus();scheduleAI();}
 window.ChristmasGingerbread={show:showHouse};window.ChristmasNoahDuel={show:showDuel};
+})();
+
+/* Deterministic physics and level generation; no DOM, storage or network. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RescueEngine=api;})(typeof window!=='undefined'?window:globalThis,()=>{
+'use strict';
+const titles=['Das Weihnachtsdorf','Der verschneite Wald','Der gefrorene See','Die Höhle des Grinchs','Das finale Duell'];
+const counts=[10,12,15,18,20],W=28,H=49,SPEED=265,JUMP=650,GRAVITY=1500;
+function random(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296;};}
+function level(n){
+ const r=random(1800+n),platforms=[],hearts=[],hazards=[],checkpoints=[];let x=0;
+ for(let i=0;i<counts[n-1];i++){
+  const width=i===0?340:n>=2&&i%3===2?500:220+(i%3)*25,y=360-(n===1?0:(i%4)*17);
+  const p={id:i,x,y,w:width,h:32,move:n>=3&&i%4===2?14:0,phase:i};platforms.push(p);
+  hearts.push({id:i,x:x+width*.62,y:y-66});
+  if(n>=2&&i%3===2)hazards.push({x:x+width*.55,y:y-23,w:24,h:23,move:n>=4?14:0,phase:i,platform:i});
+  if(i%3===0)checkpoints.push({id:i,x:x+24,y:y-H});
+  x+=width+(n===1?42:60+n*8)+(i%2)*8;
+ }
+ const last=platforms.at(-1);last.w+=300;x+=300;return {n,title:titles[n-1],platforms,hearts,hazards,checkpoints,end:last.x+last.w-110,length:x};
+}
+function platformY(p,t){return p.y+(p.move?Math.sin(t*1.35+p.phase)*p.move:0);}
+function hazardX(h,t){return h.x+(h.move?Math.sin(t*1.5+h.phase)*h.move:0);}
+function create(n=1,snapshot=null,mode='level',seed=12345){
+ const world=mode==='level'?level(n):{n:1,title:'Endlose Winterreise',platforms:[{id:0,x:0,y:360,w:600,h:32}],hearts:[],hazards:[],checkpoints:[],end:Infinity};
+ const s={mode,n,world,p:{x:50,y:311,vx:0,vy:0,ground:0,face:1},checkpoint:{id:0,x:50,y:311},collected:[],totalHearts:0,elapsed:0,time:0,distance:0,done:false,dead:false,coyote:.12,buffer:0,jumpWas:false,invulnerable:0,land:0,events:[],seed,nextId:1};
+ if(snapshot&&mode==='level'&&snapshot.n===n&&Array.isArray(snapshot.collected)&&snapshot.p&&Number.isFinite(snapshot.p.x)&&Number.isFinite(snapshot.p.y)&&Number.isFinite(snapshot.elapsed)){
+  s.p={...s.p,...snapshot.p};s.checkpoint={...s.checkpoint,...snapshot.checkpoint};s.collected=[...new Set(snapshot.collected.filter(i=>Number.isInteger(i)&&i>=0&&i<counts[n-1]))];s.totalHearts=s.collected.length;s.elapsed=Math.max(0,snapshot.elapsed);s.time=snapshot.time||0;
+  if(s.p.y>650||s.p.x<0||s.p.x>world.length){s.p={...s.p,x:s.checkpoint.x,y:s.checkpoint.y,vx:0,vy:0};}
+ }
+ return s;
+}
+function snapshot(s){return {n:s.n,p:{...s.p},checkpoint:{...s.checkpoint},collected:[...s.collected],elapsed:s.elapsed,time:s.time};}
+function generate(s){
+ let last=s.world.platforms.at(-1);const r=random(s.seed+s.nextId*8191);
+ while(last.x+last.w<s.p.x+1800){
+  const id=s.nextId++,difficulty=Math.min(1,s.distance/1200),gap=55+r()*45+20*difficulty,w=660+r()*120,y=340+r()*35;
+  const p={id,x:last.x+last.w+gap,y,w,h:32};s.world.platforms.push(p);
+  if(r()>.3)s.world.hazards.push({x:p.x+w*.5,y:y-22,w:22,h:22,move:0,phase:0});
+  s.world.hearts.push({id,x:p.x+w*.3,y:y-70});last=p;
+ }
+ s.collected=s.collected.filter(id=>s.world.hearts.some(h=>h.id===id&&h.x>s.p.x-700));
+ s.world.platforms=s.world.platforms.filter(p=>p.x+p.w>s.p.x-700);s.world.hearts=s.world.hearts.filter(h=>h.x>s.p.x-700);s.world.hazards=s.world.hazards.filter(h=>h.x>s.p.x-700);
+}
+function overlap(a,b){return a.x<b.x+b.w&&a.x+W>b.x&&a.y<b.y+b.h&&a.y+H>b.y;}
+function die(s){if(s.mode==='endless'){s.dead=true;s.events.push('end');return;}s.p={...s.p,x:s.checkpoint.x,y:s.checkpoint.y,vx:0,vy:0,ground:s.checkpoint.id};s.invulnerable=1;s.events.push('respawn');}
+function step(s,input,dt){
+ dt=Math.max(0,Math.min(dt,1/30));
+ s.events=[];if(s.done||s.dead)return;s.time+=dt;s.elapsed+=dt;s.invulnerable=Math.max(0,s.invulnerable-dt);s.land=Math.max(0,s.land-dt);
+ if(s.mode==='endless')generate(s);
+ const p=s.p,previousTime=s.time-dt,standing=s.world.platforms.find(q=>q.id===p.ground);
+ if(standing&&p.vy>=0)p.y+=platformY(standing,s.time)-platformY(standing,previousTime);
+ if(input.jump&&!s.jumpWas)s.buffer=.13;else s.buffer=Math.max(0,s.buffer-dt);s.jumpWas=!!input.jump;
+ s.coyote=p.ground!==null?.11:Math.max(0,s.coyote-dt);
+ const direction=(input.right?1:0)-(input.left?1:0),speed=s.mode==='endless'?Math.min(345,225+s.distance*.07):SPEED;
+ p.vx=s.mode==='endless'?speed:s.n===3?p.vx+(direction*speed-p.vx)*Math.min(1,dt*(direction?8:4)):direction*speed;if(p.vx)p.face=Math.sign(p.vx);
+ if(s.buffer>0&&s.coyote>0){p.vy=-JUMP;p.ground=null;s.buffer=0;s.coyote=0;s.events.push('jump');}
+ const oldBottom=p.y+H;p.x=Math.max(0,p.x+p.vx*dt);p.vy=Math.min(900,p.vy+GRAVITY*dt);p.y+=p.vy*dt;p.ground=null;
+ if(p.vy>=0)for(const plat of s.world.platforms){const y=platformY(plat,s.time);if(p.x+W>plat.x&&p.x<plat.x+plat.w&&oldBottom<=y+3&&p.y+H>=y){if(p.vy>80){s.land=.12;s.events.push('land');}p.y=y-H;p.vy=0;p.ground=plat.id;break;}}
+ for(const h of s.world.hearts)if(!s.collected.includes(h.id)&&Math.abs(p.x+W/2-h.x)<30&&Math.abs(p.y+H/2-h.y)<38){s.collected.push(h.id);s.totalHearts++;s.events.push('heart');}
+ for(const c of s.world.checkpoints)if(c.id>s.checkpoint.id&&p.ground===c.id){s.checkpoint={...c};s.events.push('checkpoint');}
+ if(s.invulnerable<=0&&s.world.hazards.some(h=>overlap(p,{...h,x:hazardX(h,s.time),y:platformY(s.world.platforms[h.platform],s.time)-h.h})))die(s);
+ if(p.y>630)die(s);
+ s.distance=Math.max(s.distance,(p.x-50)/10);
+ if(s.mode==='level'&&p.x>=s.world.end&&p.ground!==null){s.done=true;s.events.push('complete');}
+}
+return {titles,counts,W,H,SPEED,JUMP,GRAVITY,level,create,snapshot,step,platformY,hazardX,random};
+});
+
+/* Layered vector illustration, drawn at device resolution without external assets. */
+(() => {
+const E=window.RescueEngine;
+function renderer(canvas){const c=canvas.getContext('2d',{alpha:false});let width=800,height=450,camera=0,particles=[],last=0;
+ const palettes=[['#153944','#71968f','#e3e5d7'],['#332d4b','#a07478','#f0dfd6'],['#122d4e','#6b9cb5','#dcecf4'],['#100f32','#454479','#d6d4ec'],['#34304b','#b88e68','#eee0ba']];
+ function path(points,fill,stroke){c.beginPath();points(c);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}}
+ function ellipse(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}
+ function heart(x,y,size,color='#e986a3'){c.save();c.translate(x,y);c.scale(size/20,size/20);path(p=>{p.moveTo(0,7);p.bezierCurveTo(-26,-6,-12,-23,0,-12);p.bezierCurveTo(12,-23,26,-6,0,7);},color);c.restore();}
+ function star(x,y,r,color='#ffe9ab'){path(p=>{for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.4:r;i?p.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):p.moveTo(x,y-r);}p.closePath();},color);}
+ function tree(x,y,scale,t){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle='#584839';c.fillRect(-6,-15,12,30);for(let i=0;i<3;i++){let yy=-105+i*32,ww=25+i*14;path(p=>{p.moveTo(0,yy-48);p.quadraticCurveTo(-ww*.5,yy-12,-ww,yy+12);p.quadraticCurveTo(0,yy+27,ww,yy+12);p.quadraticCurveTo(ww*.5,yy-12,0,yy-48);},i%2?'#2e665d':'#234f4c');path(p=>{p.moveTo(0,yy-48);p.lineTo(-ww*.65,yy-5);p.quadraticCurveTo(0,yy+6,ww*.65,yy-5);p.closePath();},'#deebe2');for(let j=0;j<4;j++)ellipse(-ww*.6+j*ww*.4,yy+10+Math.sin(j)*4,2.4,2.4,j%2?'#e98a89':'#ffe3a0');}star(0,-162,8);c.restore();}
+ function house(x,y,scale){c.save();c.translate(x,y);c.scale(scale,scale);path(p=>{p.moveTo(-44,0);p.lineTo(-44,-65);p.lineTo(44,-65);p.lineTo(44,0);},'#ad7b6d');path(p=>{p.moveTo(-58,-65);p.lineTo(0,-113);p.lineTo(58,-65);p.closePath();},'#eee9dc');path(p=>{p.moveTo(-48,-65);p.lineTo(0,-103);p.lineTo(48,-65);},'#664d5b');c.fillStyle='#ffdc90';c.fillRect(-31,-49,19,24);c.fillRect(13,-49,19,24);c.fillStyle='#533d49';c.fillRect(-8,-28,16,28);c.strokeStyle='#e6ba79';c.beginPath();c.moveTo(-45,-59);c.quadraticCurveTo(0,-42,45,-59);c.stroke();for(let i=0;i<8;i++)ellipse(-41+i*12,-56+Math.sin(i/7*Math.PI)*8,2,2,'#ffdea1');c.restore();}
+ function castle(x,y,scale){c.save();c.translate(x,y);c.scale(scale,scale);c.fillStyle='#bdaba2';c.fillRect(-80,-100,160,100);for(const xx of [-90,-45,45,90]){c.fillStyle='#b9b1ae';c.fillRect(xx-15,-140,30,140);path(p=>{p.moveTo(xx-23,-140);p.lineTo(xx,-185);p.lineTo(xx+23,-140);p.closePath();},'#ece5df');c.fillStyle='#ffe2a0';c.fillRect(xx-5,-126,10,19);c.fillRect(xx-5,-80,10,19);}path(p=>{p.moveTo(-18,0);p.lineTo(-18,-45);p.quadraticCurveTo(0,-73,18,-45);p.lineTo(18,0);},'#f7cd83');star(0,-130,12);c.restore();}
+ function princess(p,t,land=0,glow=false){c.save();c.translate(p.x+E.W/2,p.y+E.H);c.scale(p.face,1);const run=p.ground!==null&&p.vx!==0,bob=run?Math.sin(t*18)*1.5:Math.sin(t*3)*.6,squash=land>0?.92:1;c.scale(1/squash,squash);c.translate(0,bob);ellipse(0,2,17,4,'#10263455');if(glow){c.shadowColor='#ffe79a';c.shadowBlur=20;}const leg=run?Math.sin(t*18)*7:0;c.strokeStyle='#e2b69a';c.lineWidth=4;c.beginPath();c.moveTo(-4,-12);c.lineTo(-4+leg,0);c.moveTo(4,-12);c.lineTo(4-leg,0);c.stroke();c.strokeStyle='#e9cf7c';c.lineWidth=4;c.beginPath();c.moveTo(-6+leg,0);c.lineTo(-1+leg,0);c.moveTo(2-leg,0);c.lineTo(8-leg,0);c.stroke();path(q=>{q.moveTo(-8,-42);q.bezierCurveTo(-22,-34,-19,-16,-11,-13);q.lineTo(11,-15);q.bezierCurveTo(21,-30,18,-45,5,-45);q.closePath();},'#663f3c');const g=c.createLinearGradient(-15,-35,16,0);g.addColorStop(0,'#f2b4a1');g.addColorStop(.5,'#ba3549');g.addColorStop(1,'#721f39');path(q=>{q.moveTo(-6,-30);q.lineTo(6,-30);q.bezierCurveTo(8,-18,14,-10,19,-7);q.quadraticCurveTo(1,1,-17,-7);q.quadraticCurveTo(-8,-19,-6,-30);},g);c.strokeStyle='#f9d99d';c.lineWidth=1.5;c.beginPath();c.moveTo(-15,-7);c.quadraticCurveTo(0,-1,17,-7);c.moveTo(-6,-24);c.lineTo(7,-24);c.stroke();ellipse(1,-38,8,9,'#f1c5a5');path(q=>{q.moveTo(-7,-41);q.quadraticCurveTo(-3,-53,8,-44);q.lineTo(9,-38);q.quadraticCurveTo(4,-42,1,-44);q.quadraticCurveTo(-2,-39,-7,-39);},'#6b4140');ellipse(5,-38,1.1,1.3,'#493f4a');ellipse(5,-34,2,1,'#d58b8e');c.strokeStyle='#f1c5a5';c.lineWidth=3;c.beginPath();c.moveTo(6,-28);c.lineTo(12,-23+(p.ground===null?-11:Math.sin(t*18)*3));c.stroke();path(q=>{q.moveTo(-7,-46);q.lineTo(-9,-54);q.lineTo(-3,-50);q.lineTo(0,-57);q.lineTo(4,-50);q.lineTo(10,-54);q.lineTo(8,-46);q.closePath();},'#f6d37e');ellipse(0,-50,1.6,2,'#dd7e96');c.restore();}
+ function gift(x,y,k,id=0){c.save();c.translate(x,y);c.scale(k,k);const colors=['#c34659','#4a8e7c','#dbb45e'];c.fillStyle=colors[id%3];c.fillRect(-12,-12,24,24);c.fillStyle='#ffe2a0';c.fillRect(-2,-13,4,26);c.fillRect(-13,-3,26,4);c.strokeStyle='#ffe2a0';c.lineWidth=2;for(const sign of [-1,1]){c.beginPath();c.ellipse(sign*5,-15,6,3,sign*.5,0,Math.PI*2);c.stroke();}c.restore();}
+ function grinch(x,y,rescued,t){c.save();c.translate(x,y);if(rescued)c.rotate(Math.sin(t*2)*.08);ellipse(0,-29,22,28,'#a42e40');ellipse(0,-64,21,21,'#89b44f');ellipse(-22,-62,9,5,'#89b44f');ellipse(22,-62,9,5,'#89b44f');ellipse(-7,-68,4,3,'#f8da7a');ellipse(7,-68,4,3,'#f8da7a');ellipse(-7,-68,1.7,2,'#262c29');ellipse(7,-68,1.7,2,'#262c29');c.strokeStyle='#344322';c.lineWidth=2;c.beginPath();c.moveTo(-10,-56);c.quadraticCurveTo(0,rescued?-43:-60,12,-56);c.stroke();path(q=>{q.moveTo(-19,-80);q.quadraticCurveTo(-5,-114,22,-88);q.lineTo(9,-85);q.closePath();},'#bd3546');ellipse(20,-88,5,5,'#fff1d3');c.fillStyle='#fff1d3';c.fillRect(-19,-84,36,6);c.strokeStyle='#89b44f';c.lineWidth=7;for(const a of [-1,1]){c.beginPath();c.moveTo(a*16,-42);c.lineTo(a*(rescued?34:27),rescued?-65:-25);c.stroke();}c.fillStyle='#503e3a';c.fillRect(-18,-5,15,7);c.fillRect(4,-5,15,7);c.restore();}
+ function cave(t,n,done){for(let i=0;i<10;i++){const x=i*150-camera*.25%150;path(q=>{q.moveTo(x-50,0);q.lineTo(x+35,95+(i%3)*20);q.lineTo(x+70,0);},'#262238');}for(let i=0;i<10;i++){const x=i*130-camera*.3%130;c.strokeStyle='#66513c';c.beginPath();c.moveTo(x,90);c.quadraticCurveTo(x+65,130,x+130,90);c.stroke();ellipse(x+65,110,4,6,done?'#ffeb9c':'#b59471');}if(done)for(let i=0;i<12;i++)star((i*97+t*15)%width,40+i*19%180,5);}
+ function resize(){const box=canvas.getBoundingClientRect();width=Math.max(570,Math.min(1100,box.width));height=430;const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);c.setTransform(dpr,0,0,dpr,0,0);}
+ function draw(s,dt=1/60){const n=s?.n||1,t=s?.done?performance.now()/1000:(s?.time||performance.now()/1000),pal=palettes[n-1];const target=s?Math.max(0,s.p.x-width*.28):0;camera+= (target-camera)*Math.min(1,dt*7);if(!s)camera=0;const g=c.createLinearGradient(0,0,0,height);g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);c.fillStyle=g;c.fillRect(0,0,width,height);
+ for(let i=0;i<32;i++){const xx=((i*167-camera*.1)% (width+80)+width+80)%(width+80)-40,yy=20+i*43%180;star(xx,yy,i%6===0?4:1.6,'#ffe7b0');}
+ ellipse(width*.79,70,26,26,'#f9edc9');for(let layer=0;layer<2;layer++){const off=camera*(.14+layer*.12);for(let i=-1;i<Math.ceil(width/260)+2;i++){const x=i*260-off%260;path(q=>{q.moveTo(x-100,330);q.lineTo(x+80,95+layer*55);q.lineTo(x+280,330);q.closePath();},layer?'#9cb6ba':'#7695a4');path(q=>{q.moveTo(x+80,95+layer*55);q.lineTo(x+18,177+layer*35);q.lineTo(x+70,158+layer*40);q.lineTo(x+100,176+layer*35);q.lineTo(x+139,168+layer*40);q.closePath();},pal[2]);}}
+ if(n<4)castle(width*.74-camera*.06%170,304,.65);else cave(t,n,s?.done);
+ for(let i=-1;i<Math.ceil(width/190)+2;i++){const x=i*190-(camera*.5)%190;if(n===1&&i%2===0)house(x,340,.8);else tree(x,345,.65+(i%2)*.15,t);}
+ if(s){c.save();c.translate(-camera,0);for(const p of s.world.platforms){if(p.x+p.w<camera-30||p.x>camera+width+30)continue;const y=E.platformY(p,t);const pg=c.createLinearGradient(0,y,0,y+65);pg.addColorStop(0,n===5?'#bb9862':n===3?'#98c9d9':'#7a8991');pg.addColorStop(1,n===5?'#69543f':'#3e5b6b');path(q=>{q.moveTo(p.x,y+4);q.lineTo(p.x+p.w,y+4);q.lineTo(p.x+p.w-9,y+29);q.lineTo(p.x+p.w*.75,y+46);q.lineTo(p.x+p.w*.2,y+39);q.lineTo(p.x+4,y+22);q.closePath();},pg);path(q=>{q.moveTo(p.x-3,y+1);q.quadraticCurveTo(p.x+8,y-7,p.x+22,y-3);q.lineTo(p.x+p.w-14,y-3);q.quadraticCurveTo(p.x+p.w+6,y-5,p.x+p.w+3,y+7);q.quadraticCurveTo(p.x+p.w-12,y+12,p.x+p.w-20,y+7);q.lineTo(p.x+12,y+8);q.quadraticCurveTo(p.x-8,y+13,p.x-3,y+1);},n===5?'#f8e9ba':'#f2f4e9');if(n===2&&p.id%2===0)tree(p.x+35,y,.45,t);if(n===1&&p.id%3===0)house(p.x+50,y,.55);if(p.id%2===0){c.strokeStyle='#c4a66b';c.lineWidth=2;c.beginPath();c.moveTo(p.x+12,y);c.lineTo(p.x+12,y-50);c.stroke();c.shadowColor='#ffda87';c.shadowBlur=14;c.fillStyle='#ffdf9a';c.fillRect(p.x+7,y-56,10,14);c.shadowBlur=0;}}
+ for(let h of s.world.hazards){const x=E.hazardX(h,t);h={...h,y:E.platformY(s.world.platforms[h.platform],t)-h.h};if(x<camera-50||x>camera+width+50)continue;if(n===2){ellipse(x+12,h.y+12,13,12,'#e5f1ed');ellipse(x+8,h.y+8,4,3,'#fff');continue;}c.shadowColor=n>=4?'#ec9c78':'#a4d5ef';c.shadowBlur=8;path(q=>{q.moveTo(x,h.y+h.h);q.lineTo(x+5,h.y+6);q.lineTo(x+12,h.y);q.lineTo(x+19,h.y+8);q.lineTo(x+h.w,h.y+h.h);q.closePath();},n>=4?'#af6673':'#9ac4df',n>=4?'#f3bf98':'#e3edff');c.shadowBlur=0;}
+ for(const cp of s.world.checkpoints){if(cp.x<camera-50||cp.x>camera+width+50)continue;c.strokeStyle='#e6c286';c.lineWidth=3;c.beginPath();c.moveTo(cp.x,cp.y+E.H);c.lineTo(cp.x,cp.y-9);c.stroke();path(q=>{q.moveTo(cp.x,cp.y-9);q.quadraticCurveTo(cp.x+14,cp.y-17,cp.x+28,cp.y-8);q.lineTo(cp.x+24,cp.y+10);q.lineTo(cp.x,cp.y+6);},cp.id<=s.checkpoint.id?'#efb96b':'#b7698c');}
+ for(const h of s.world.hearts)if(!s.collected.includes(h.id)&&h.x>camera-30&&h.x<camera+width+30){c.shadowColor='#ffbed7';c.shadowBlur=12;gift(h.x,h.y+Math.sin(t*2+h.id)*4,1,h.id);c.shadowBlur=0;}
+ if(s.mode==='level'){const x=s.world.end;if(n===5){grinch(x+30, E.platformY(s.world.platforms.at(-1),t),s.done,t);for(let i=0;i<7;i++)gift(x-30+i*18, s.done?240+Math.sin(t*2+i)*18:325, .7,i);}else{c.strokeStyle='#e7c77f';c.lineWidth=5;c.beginPath();c.moveTo(x-25,360);c.lineTo(x-25,250);c.quadraticCurveTo(x,215,x+25,250);c.lineTo(x+25,360);c.stroke();star(x,236,14);}}
+
+ princess(s.p,s.done?performance.now()/1000:t,s.land,s.invulnerable>0||s.done);c.restore();}
+ if(s?.done&&s.n===5){const glow=c.createRadialGradient(width*.6,200,20,width*.6,200,width*.7);glow.addColorStop(0,'#ffd57b55');glow.addColorStop(1,'#ffd57b00');c.fillStyle=glow;c.fillRect(0,0,width,height);}
+ for(let i=0;i<40;i++){const x=(i*173+t*(6+i%3))%(width+20),y=(i*61+t*(10+i%6))%height;ellipse(x,y,i%3===0?2:1, i%3===0?2:1,'#fff9');}
+ if(s)for(const e of s.events){if(['heart','checkpoint','complete'].includes(e))for(let i=0;i<(e==='complete'?50:12);i++)particles.push({x:s.p.x+14-camera,y:s.p.y+20,vx:(Math.random()-.5)*140,vy:-40-Math.random()*100,life:1.2,color:i%2?'#ffcf85':'#ed9fbc'});}
+ particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=90*dt;p.life-=dt;c.globalAlpha=Math.max(0,p.life/1.2);star(p.x,p.y,4,p.color);}c.globalAlpha=1;
+ }
+ return {resize,draw,reset(){camera=0;particles=[];},width:()=>width};
+}
+window.RescueArt={renderer};
+})();
+
+(() => {
+'use strict';
+const E=window.RescueEngine,api=window.ChristmasCalendar,RUN='christmas-time-live-rescue18-run-v1';
+const intro=`Mein Engel,
+
+heute brauchen Weihnachten und dein super toller Noah dringend deine Hilfe.
+
+Der Weihnachtsgrinch hat nämlich Geschenke gestohlen und versucht, uns ein bisschen Weihnachtszauber zu klauen.
+
+Das können wir natürlich nicht einfach so zulassen.
+
+Deshalb darfst du heute in einem kleinen Abenteuer gegen den Grinch antreten, Geschenke retten und Weihnachten wieder ein bisschen schöner machen.
+
+Und weil du mein Engel bist und ich sowieso weiß, dass du das schaffen wirst, wartet am Ende natürlich auch noch eine kleine Belohnung auf dich.
+
+Ich liebe dich über alles, mein Engel.`;
+const letter=`Mein Engel,
+
+du hast es tatsächlich geschafft und Weihnachten gerettet.
+
+Ich wusste natürlich sowieso, dass du das kannst, weil du einfach mein unglaublich toller Engel bist.
+
+Jetzt sind die Geschenke wieder da, der Weihnachtszauber ist gerettet und ich habe wieder einen weiteren Grund mehr, unglaublich stolz auf dich zu sein.
+
+Und auch wenn das heute nur ein kleines Spiel war, gibt es eine Sache, die du ganz ohne Kampf und ganz ohne Mühe schon längst geschafft hast.
+
+Du hast nämlich schon vor langer Zeit mein Herz gewonnen.
+
+Ich liebe dich wirklich über alles, mein Engel.`;
+const d=document.createElement('dialog');d.id='rescue18';d.setAttribute('aria-labelledby','r18-title');d.innerHTML=`<div class="r18-shell"><header><span>18. DEZEMBER · EIN ABENTEUER FÜR DICH</span><button class="r18-close" aria-label="Zurück zum Adventskalender">×</button><h2 id="r18-title">Gemeinsam gegen den Weihnachtsgrinch</h2></header><div class="r18-stage"><canvas aria-label="Weihnachtswelt mit Heldin, Plattformen, Geschenken und Checkpoints" tabindex="0"></canvas><div class="r18-hud" hidden><span class="r18-level"></span><span class="r18-hearts"></span><span class="r18-time"></span><button class="r18-pause">Pause</button></div><div class="r18-overlay"></div></div><div class="r18-controls" hidden><div><button data-key="left" aria-label="Nach links laufen">◀</button><button data-key="right" aria-label="Nach rechts laufen">▶</button></div><button data-key="jump" aria-label="Springen">Springen <span>✦</span></button></div><p class="r18-help">A / D oder Pfeiltasten zum Laufen · Leertaste zum Springen</p><p class="r18-save" role="status" aria-live="polite"></p><p class="r18-error" role="alert"></p></div>`;document.body.append(d);
+const $=s=>d.querySelector(s),canvas=$('canvas'),art=RescueArt.renderer(canvas),overlay=$('.r18-overlay');let totalElapsed=0,game=null,paused=true,origin,raf,last=0,acc=0,saveClock=0,menuView='home',finishing=false,audio;const keys={left:false,right:false,jump:false},pointers=new Map(),keyboard=new Set();
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const time=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+function text(tag,value,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=value;return e;}
+function button(value,action,cls=''){const b=text('button',value,cls);b.type='button';b.onclick=action;return b;}
+function error(e){$('.r18-error').textContent=e.message||'Dein Fortschritt konnte gerade nicht gespeichert werden.';}
+function stored(){const raw=localStorage.getItem(RUN);return raw?JSON.parse(raw):{};}
+function save(){if(!game||game.mode!=='level'||game.done)return;try{const all=stored();all[game.n]=E.snapshot(game);all.totalElapsed=totalElapsed;localStorage.setItem(RUN,JSON.stringify(all));$('.r18-save').textContent='Fortschritt gespeichert.';}catch(e){error(e);}}
+function clearRun(n){const all=stored();delete all[n];localStorage.setItem(RUN,JSON.stringify(all));}
+function release(){keyboard.clear();pointers.clear();keys.left=keys.right=keys.jump=false;}
+function sound(kind){if(document.querySelector('#sound')?.getAttribute('aria-pressed')!=='true')return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();void audio.resume();const notes={jump:[420,610],heart:[740,980],checkpoint:[523,659,784],complete:[523,659,784,1047],highscore:[659,784,988,1319],letter:[523,659,784,1047,1319]};(notes[kind]||[]).forEach((freq,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.055,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.25);});}catch{}}
+function panel(title,subtitle=''){overlay.classList.remove('r18-letter');overlay.hidden=false;overlay.replaceChildren();overlay.append(text('span','EIN KLEINES STÜCK WINTERZAUBER','r18-eyebrow'),text('h3',title));if(subtitle)overlay.append(text('p',subtitle));$('.r18-controls').hidden=true;$('.r18-hud').hidden=true;d.classList.remove('r18-playing');release();}
+function home(){save();paused=true;game=null;menuView='home';art.reset();panel('Gemeinsam gegen den Weihnachtsgrinch','Fünf Winterwelten. Gestohlene Geschenke. Eine Heldin, die Weihnachten rettet.');
+if(!stored().intro){overlay.append(button('Ein Brief von Noah',showIntro,'r18-envelope'));}else overlay.append(button('Dann retten wir mal Weihnachten!',levels,'r18-gold'),button('Einleitungsbrief erneut lesen',showIntro));
+if(api.rescueState().letterUnlocked)overlay.append(button('Deinen Abschlussbrief lesen',showLetter,'r18-envelope'),button('Weihnachtsretterinnen-Gutschein',showVoucher,'r18-gold'));}
+function showIntro(){panel('Eine Mission für meinen Engel');overlay.classList.add('r18-letter');overlay.append(text('div',intro,'r18-letter-text'),button('Dann retten wir mal Weihnachten!',()=>{try{const all=stored();all.intro=true;localStorage.setItem(RUN,JSON.stringify(all));levels();}catch(e){error(e);}},'r18-gold'));if(motion())overlay.animate([{opacity:0,transform:'scaleY(.2)'},{opacity:1,transform:'scaleY(1)'}],{duration:900,easing:'ease-out'});}
+
+function levels(){save();paused=true;game=null;menuView='levels';panel('Deine fünf Winterwelten','Rette die Geschenke und erreiche das Ziel. Das Sammeln aller Geschenke ist freiwillig.');const p=api.rescueState(),list=text('div','','r18-levels');E.titles.forEach((title,i)=>{const unlocked=i===0||!!p.levels[i],done=p.levels[i+1];const b=button('',()=>start(i+1),'r18-level-card');b.disabled=!unlocked;b.append(text('span',unlocked?String(i+1):'◇'),text('strong',title),text('small',done?`${done.bestHearts}/${E.counts[i]} Geschenke · Bestzeit ${time(done.bestTime)}`:unlocked?'Dein Abenteuer wartet':'Schließe zuerst das vorherige Level ab'));list.append(b);});overlay.append(list,button('Zurück zum Hauptmenü',home));}
+function start(n,mode='level',restart=false){try{if(mode==='level'&&n>1&&!api.rescueState().levels[n-1])return;const snap=mode==='level'&&!restart?stored()[n]:null;if(restart&&mode==='level')clearRun(n);totalElapsed=stored().totalElapsed||0;game=E.create(n,snap,mode,Math.floor(Math.random()*1e8));art.reset();paused=false;finishing=false;menuView='game';last=0;acc=0;saveClock=0;overlay.hidden=true;$('.r18-error').textContent='';$('.r18-save').textContent=mode==='endless'?'Dein Highscore wird nach der Runde gespeichert.':'';$('.r18-hud').hidden=false;$('.r18-controls').hidden=false;$('.r18-controls > div').hidden=mode==='endless';$('.r18-help').textContent=mode==='endless'?'Tippe ins Spiel oder auf Springen. Am PC: Leertaste.':'Links / rechts laufen · Springen gleichzeitig möglich · A / D und Leertaste am PC';d.classList.add('r18-playing');release();canvas.focus({preventScroll:true});save();hud();}catch(e){error(e);}}
+function pause(){if(!game||paused||finishing)return;save();paused=true;menuView='pause';panel('Eine kleine Verschnaufpause','Deine Reise wartet auf dich.');overlay.append(button('Weiterspielen',resume,'r18-gold'),button('Level / Runde neu starten',()=>{panel('Wirklich neu starten?','Der aktuelle Versuch wird neu begonnen. Freigeschaltete Level und Bestleistungen bleiben erhalten.');overlay.append(button('Ja, neu starten',()=>start(game.n,game.mode,true),'r18-gold'),button('Zurück zur Pause',()=>{paused=false;pause();}));}),button('Zur Levelübersicht',levels),button('Zum Hauptmenü',home));}
+function resume(){if(!game)return;paused=false;menuView='game';last=0;acc=0;overlay.hidden=true;$('.r18-hud').hidden=false;$('.r18-controls').hidden=false;d.classList.add('r18-playing');release();canvas.focus({preventScroll:true});}
+function hud(){if(!game)return;$('.r18-level').textContent=game.mode==='level'?`Level ${game.n} · ${E.titles[game.n-1]} · ${Math.min(100,Math.floor(game.p.x/game.world.end*100))}%`:`${Math.floor(game.distance)} m · ${Math.floor(game.distance)+game.totalHearts*25} Punkte`;$('.r18-hearts').textContent=`Geschenke ${game.totalHearts}${game.mode==='level'?'/'+E.counts[game.n-1]:''}`;$('.r18-time').textContent=game.mode==='level'?time(game.elapsed):`Bestleistung ${api.rescueState().highscore}`;}
+function burst(){if(!motion())return;d.classList.add('r18-warm');setTimeout(()=>d.classList.remove('r18-warm'),4000);for(let i=0;i<36;i++){const f=text('i',i%3?'✦':'♥','r18-burst');f.setAttribute('aria-hidden','true');f.style.left=(5+Math.random()*90)+'%';d.append(f);f.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:`translate(${Math.random()*180-90}px,-350px) rotate(45deg)`}],{duration:2400+Math.random()*1200}).onfinish=()=>f.remove();}}
+async function finish(){if(finishing)return;finishing=true;paused=true;release();const current=game;try{
+const p=await api.rescueResult({level:current.n,hearts:current.totalHearts,elapsed:current.elapsed,totalElapsed});
+const all=stored();delete all[current.n];all.totalElapsed=totalElapsed;localStorage.setItem(RUN,JSON.stringify(all));
+sound(current.n===5?'letter':'complete');if(current.n===5&&motion()){overlay.hidden=true;$('.r18-controls').hidden=true;$('.r18-hud').hidden=true;burst();await new Promise(resolve=>setTimeout(resolve,2400));if(!d.open)return;}panel(current.n===5?'Du hast Weihnachten gerettet, mein Engel!':`Level ${current.n} geschafft!`,E.titles[current.n-1]);burst();
+overlay.append(text('p',`${current.totalHearts} von ${E.counts[current.n-1]} Geschenken · Zeit ${time(current.elapsed)}`),text('p',`Bestleistung: ${p.levels[current.n].bestHearts} Geschenke · Bestzeit ${time(p.levels[current.n].bestTime)}`,'r18-note'));
+if(current.n===5){overlay.append(text('p','Der Grinch gibt die Geschenke frei. Die Weihnachtslichter strahlen wieder!','r18-rescue'),button('Dein Brief von Noah',showLetter,'r18-envelope'));}else overlay.append(button('Zum nächsten Level',()=>start(current.n+1),'r18-gold'));
+overlay.append(button('Erneut spielen',()=>start(current.n,'level',true)),button('Zur Levelübersicht',levels));menuView='result';
+}catch(e){panel('Dein Ergebnis wartet noch','Bitte versuche die Speicherung erneut.');error(e);overlay.append(button('Ergebnis erneut speichern',()=>{finishing=false;void finish();},'r18-gold'));}}
+function showLetter(){if(!api.rescueState().letterUnlocked)return;paused=true;menuView='letter';panel('Nur für dich, mein Engel');overlay.classList.add('r18-letter');overlay.append(text('div',letter,'r18-letter-text'),button('Deinen Gutschein ansehen',showVoucher,'r18-gold'),button('Zurück zum Hauptmenü',()=>{overlay.classList.remove('r18-letter');home();},'r18-gold'));if(motion())overlay.animate([{opacity:.3,transform:'scaleY(.15) rotate(-2deg)'},{opacity:1,transform:'scaleY(1) rotate(0)'}],{duration:1000,easing:'ease-out'});}
+function showVoucher(){if(!api.rescueState().letterUnlocked)return;paused=true;panel('Deine ganz persönliche Belohnung');const card=text('article','','r18-voucher');card.append(text('h3','Weihnachtsretterinnen-Gutschein'),text('p','Dieser Gutschein berechtigt meinen wunderschönen Engel zu:'));const list=text('ul','');for(const v of ['Einer extra langen Umarmung','Ganz vielen Küsschen','Einer kleinen süßen Überraschung','Dem offiziellen Titel: Retterin unseres Weihnachtszaubers'])list.append(text('li',v));card.append(list,text('p','Ausgestellt von: Deinem super tollen Noah'),text('p','Gültigkeit: Unbegrenzt'));overlay.append(card,button('Zurück zum Hauptmenü',home,'r18-gold'));sound('letter');}
+function updateKeys(){keys.left=keyboard.has('left')||[...pointers.values()].includes('left');keys.right=keyboard.has('right')||[...pointers.values()].includes('right');keys.jump=keyboard.has('jump')||[...pointers.values()].includes('jump');}
+const map={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'jump',' ':'jump',w:'jump',W:'jump'};
+d.addEventListener('keydown',e=>{if(!d.open)return;if(e.key==='Escape'){e.preventDefault();pause();return;}const k=map[e.key];if(k&&game&&!paused){e.preventDefault();if(k==='jump'&&!keyboard.has(k))game.buffer=.13;keyboard.add(k);updateKeys();}});d.addEventListener('keyup',e=>{const k=map[e.key];if(k){e.preventDefault();keyboard.delete(k);updateKeys();}});
+function pointerStart(e,k){if(paused||!game)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);pointers.set(e.pointerId,k);if(k==='jump')game.buffer=.13;updateKeys();}
+function pointerEnd(e){pointers.delete(e.pointerId);updateKeys();}
+d.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>pointerStart(e,b.dataset.key));['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,pointerEnd));});canvas.addEventListener('pointerdown',e=>{if(game?.mode==='endless')pointerStart(e,'jump');});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>canvas.addEventListener(ev,pointerEnd));
+$('.r18-pause').onclick=pause;$('.r18-close').onclick=()=>d.close();d.addEventListener('cancel',e=>{e.preventDefault();if(game&&!paused)pause();else d.close();});d.addEventListener('close',()=>{save();paused=true;release();cancelAnimationFrame(raf);origin?.focus({preventScroll:true});});window.addEventListener('blur',()=>{if(d.open)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&d.open){save();pause();}});window.addEventListener('pagehide',save);window.addEventListener('resize',()=>{if(d.open){art.resize();if(game)pause();}});
+function loop(stamp){if(!d.open)return;const dt=last?Math.min(.06,(stamp-last)/1000):0;last=stamp;if(game&&!paused){acc+=dt;let frameEvents=[];let count=0;while(acc>=1/120&&count++<9){E.step(game,keys,1/120);totalElapsed+=1/120;frameEvents.push(...game.events);for(const ev of game.events){if(['jump','heart','checkpoint'].includes(ev))sound(ev);if(ev==='heart'||ev==='checkpoint')save();}acc-=1/120;if(game.done||game.dead){void finish();break;}}game.events=frameEvents;saveClock+=dt;if(saveClock>=.7){saveClock=0;save();}hud();}art.draw(game,Math.max(dt,1/120));if(game)game.events=[];raf=requestAnimationFrame(loop);}
+function show(b){if(d.open)return;origin=b;d.showModal();art.resize();home();last=0;raf=requestAnimationFrame(loop);if(motion()){const r=b.getBoundingClientRect();d.animate([{opacity:0,transform:'scale(.1)',transformOrigin:`${r.x}px ${r.y}px`},{opacity:1,transform:'scale(1)'}],{duration:1000,easing:'ease-out'});}$('.r18-close').focus({preventScroll:true});}
+window.ChristmasRescue={show};
 })();
 
 </script></body></html>

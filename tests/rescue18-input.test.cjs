@@ -1,0 +1,5 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const source=fs.readFileSync(__dirname+'/../rescue-game.js','utf8');
+const ctx={keys:{left:false,right:false,jump:false},keyboard:new Set(),pointers:new Map(),paused:false,game:{buffer:0}};vm.createContext(ctx);
+for(const name of ['updateKeys','pointerStart','pointerEnd']){const start=source.indexOf('function '+name+'(');let braces=0,end=source.indexOf('{',start);const begin=end;do{if(source[end]==='{')braces++;if(source[end]==='}')braces--;end++;}while(braces);vm.runInContext(source.slice(start,end),ctx);}
+const event=id=>({pointerId:id,preventDefault(){},currentTarget:{setPointerCapture(){}}});ctx.pointerStart(event(1),'right');ctx.pointerStart(event(2),'jump');assert(ctx.keys.right&&ctx.keys.jump);assert.equal(ctx.game.buffer,.13);ctx.pointerEnd(event(2));assert(ctx.keys.right&&!ctx.keys.jump);ctx.pointerEnd(event(1));assert(!ctx.keys.right);ctx.paused=true;ctx.pointerStart(event(3),'left');assert(!ctx.keys.left);console.log('PASS independent simultaneous pointer controls, release, jump buffering and pause.');
