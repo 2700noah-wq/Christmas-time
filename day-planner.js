@@ -7,7 +7,7 @@ da dein super toller Noah normalerweise derjenige ist, der sich irgendwelche Dat
 
 Du darfst dir einen ganzen Tag mit mir so zusammenstellen, wie du ihn gerne hättest, vom Aufstehen bis zum Schlafengehen.
 
-Und dein unglaublich lieber, selbstverständlich bester Noah kümmert sich darum, dass wir diesen Tag auch gemeinsam erleben werden.
+Und dein unglaublich lieber, selbstverständlich bester Noah kümmert sich darum, dass wir diesen Tag auch gemeinsam erleben werden (ich zahle alles).
 
 Ich liebe dich über alles, mein Engel.`;
 const dialog=document.createElement('dialog');dialog.id='day-planner-dialog';dialog.setAttribute('aria-labelledby','dp-title');
@@ -21,7 +21,7 @@ function mailStatus(){const status=api.dayPlanMailStatus();$('.dp-status').textC
 function render(s){
  $('.dp-cover').hidden=s.page!==-1;$('.dp-book').hidden=s.page===-1;$('.dp-status').textContent='';$('.dp-error').textContent='';const page=$('.dp-page');page.replaceChildren();if(s.page===-1)return;
  const kicker=document.createElement('span');kicker.className='dp-kicker';kicker.textContent=s.confirmedAt?'Dein persönlicher Gutschein':s.page===0?'Für dich, mein Engel':s.page===5?'So sieht unser Tag aus':`Kapitel ${s.page} von 4`;page.append(kicker);
- if(s.confirmedAt){const title=document.createElement('h3');title.textContent=s.voucher.title;const date=document.createElement('p');date.textContent=s.voucher.date;const closing=document.createElement('p');closing.className='dp-closing';closing.textContent='Dein super toller Noah freut sich schon unglaublich darauf, diesen Tag mit dir zu verbringen.\n\nIch liebe dich über alles, mein Engel.';page.append(title,summary(s,true),date,closing);page.classList.add('dp-voucher');mailStatus();return;}
+ if(s.confirmedAt){const title=document.createElement('h3');title.textContent=s.voucher.title;const date=document.createElement('p');date.textContent=s.voucher.date+' (ich zahle alles)';const closing=document.createElement('p');closing.className='dp-closing';closing.textContent='Dein super toller Noah freut sich schon unglaublich darauf, diesen Tag mit dir zu verbringen.\n\nIch liebe dich über alles, mein Engel.';page.append(title,summary(s,true),date,closing);page.classList.add('dp-voucher');mailStatus();return;}
  page.classList.remove('dp-voucher');
  if(s.page===0){const text=document.createElement('div');text.className='dp-letter';text.textContent=letter;page.append(text,button('Dann lass uns mal planen!',()=>navigate(1),'dp-primary'));return;}
  if(s.page===5){const title=document.createElement('h3');title.textContent='Unser perfekter Tag';const question=document.createElement('p');question.textContent='Na, meine wunderschöne Polonesische Prinzessin, bist du mit deinem perfekten Tag zufrieden?';const note=document.createElement('p');note.className='dp-notice';note.textContent='Beim Bestätigen wird dein fertiger Tagesplan mit allen eigenen Vorschlägen an Noah gesendet.';page.append(title,summary(s),question,note,button('Ich möchte noch etwas ändern',()=>navigate(1)),button('YAAAAY, MEIN PERFEKTER TAG!',confirm,'dp-primary'));return;}

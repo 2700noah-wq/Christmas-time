@@ -150,7 +150,7 @@
     button.disabled=!!w||entering||!!error||!navigator.locks;
     if(w){
       if(!animating)$('#prize-wheel').style.transform='rotate('+angle(w.index)+'deg)';
-      $('#wheel-result').textContent=w.status==='done'?'Dein Gewinn: '+prizes[w.index]:'Dein Gewinn ist gespeichert. Das Rad dreht sich …';
+      $('#wheel-result').textContent=w.status==='done'?'Dein Gewinn: '+prizes[w.index]+([0,1,2,4].includes(w.index)?' (ich zahle alles)':''):'Dein Gewinn ist gespeichert. Das Rad dreht sich …';
       $('#wheel-note').textContent='Dein einmaliger Dreh bleibt in diesem Browser gespeichert.';
     }else{
       $('#wheel-result').textContent='Sechs kleine Wünsche. Ein Gewinn für dich.';
