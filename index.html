@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="winter-gifts.css?v=16-17-1">
 <link rel="stylesheet" href="rescue-game.css?v=18-1">
 <link rel="stylesheet" href="music-box.css?v=19-1">
+<link rel="stylesheet" href="noah-machine.css?v=20-1">
 </head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
@@ -1549,6 +1550,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===20){ChristmasNoahMachine.show(button);return;}
   if(day===19){ChristmasMusicBox.show(button);return;}
   if(day===18){ChristmasRescue.show(button);return;}
   if(day===16){ChristmasGingerbread.show(button);return;}
@@ -2128,7 +2130,113 @@ function show(button){if(d.open)return;origin=button;state=read();turns=0;rotati
 window.ChristmasMusicBox={show};
 })();
 
+/* Door 20: browser-local message collection. No network or analytics. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NoahMachineCore=api;})(typeof window!=='undefined'?window:globalThis,()=>{
+'use strict';
+const intro=`Mein Engel,
+
+da dein super toller Noah leider nicht immer persönlich bei dir sein kann, hat er sich heute etwas ganz Besonderes für dich überlegt.
+
+Du bekommst deinen eigenen kleinen Noah-Automaten, der dir jederzeit ein Kompliment machen, dich zum Lachen bringen oder dich einfach daran erinnern kann, wie unglaublich sehr ich dich liebe.
+
+Natürlich kann dieser Automat nicht mit dem wunderschönen Original mithalten, aber ich hoffe, dass er dir trotzdem ab und zu ein kleines Lächeln ins Gesicht zaubern kann.
+
+Ich liebe dich wirklich über alles, mein Engel.`;
+const categories=[
+{title:'Ich brauche eine Umarmung',short:'Umarmungen',messages:[
+'Wäre ich gerade bei dir, würde ich dich ganz fest in meine Arme nehmen und dich so lange festhalten, bis du mich freiwillig wieder loswerden möchtest.',
+'Ich würde gerade unglaublich gerne neben dir liegen, dich in meine Arme nehmen und einfach ein bisschen Zeit mit dir verbringen.',
+'Egal wie blöd dein Tag gewesen sein mag, bei deinem Noah bekommst du immer eine Umarmung, mein Engel.',
+'Wenn ich mich gerade zu dir teleportieren könnte, würde ich keine Sekunde darüber nachdenken. Du würdest sofort eine ganz lange Umarmung bekommen.',
+'Ich liebe das Gefühl, dich in meinen Armen zu halten. Am liebsten würde ich dich jedes Mal einfach ein kleines bisschen länger festhalten.'
+]},
+{title:'Mach mir ein Kompliment',short:'Komplimente',messages:[
+'Ich hoffe, du weißt eigentlich, wie unglaublich wunderschön du bist. Falls nicht, erinnert dich dein super toller Noah gerne jeden einzelnen Tag daran.',
+'Ich könnte dich wahrscheinlich stundenlang anschauen und würde trotzdem immer wieder irgendwelche Kleinigkeiten an dir entdecken, die ich unglaublich süß finde.',
+'Ich liebe dein wunderschönes Lächeln, besonders wenn ich der Grund dafür sein darf.',
+'Du bist nicht nur unglaublich wunderschön, sondern auch ein Mensch, bei dem ich einfach ich selbst sein kann. Und genau das liebe ich an dir.',
+'Ich finde es unglaublich schön, wie du bist, mit all deinen kleinen Eigenheiten. Ich würde dich gegen niemanden auf dieser Welt eintauschen, mein Engel.'
+]},
+{title:'Bring mich zum Lachen',short:'Ein Lächeln',messages:[
+'Du hast wirklich unglaublich viel Glück, einen so wunderschönen, intelligenten, lustigen und vor allem bescheidenen Freund wie mich zu haben.',
+'Dein Noah-Automat wurde erfolgreich gestartet. Leider ist die Bescheidenheitsfunktion aufgrund mangelnder Kompatibilität mit Noah dauerhaft deaktiviert.',
+'Ich wollte dir eigentlich die ganze Welt schenken. Leider hat mein Kontostand bei diesem Vorhaben gewisse Einwände geäußert.',
+'Offizielle Warnung: Dein Freund könnte dich beim nächsten Treffen aufgrund einer gefährlich hohen Konzentration an Liebe mit Küsschen überhäufen.',
+'Nach einer ausführlichen wissenschaftlichen Untersuchung bin ich zu dem Ergebnis gekommen, dass du die schönste Freundin der Welt hast. Ach Moment, die habe ja ich.'
+]},
+{title:'Ich brauche ein Küsschen',short:'Küsschen',messages:[
+'Hiermit erhält mein wunderschöner Engel ein digitales Küsschen. Das echte bekommst du natürlich, sobald wir uns wiedersehen.',
+'Ein Küsschen auf deine Stirn, eines auf deine Nase, eines auf deine Wange und natürlich ganz viele weitere, sobald ich wieder bei dir bin.',
+'Deine Bestellung wurde erfolgreich entgegengenommen. Die persönliche Zustellung deiner Küsschen erfolgt beim nächsten Treffen durch deinen super tollen Noah.',
+'Wäre ich gerade bei dir, würde ich dir wahrscheinlich so viele Küsschen geben, bis du anfängst zu lachen.',
+'Leider kann dein virtueller Noah dir keine echten Küsschen geben. Dafür wird sich das Original beim nächsten Treffen umso mehr Mühe geben.'
+]},
+{title:'Sag mir, dass du mich liebst',short:'Liebeserklärungen',messages:[
+'Ich liebe dich nicht nur an den Tagen, an denen alles wunderschön ist, sondern auch an all den Tagen, an denen vielleicht nicht alles so läuft, wie wir es gerne hätten. Ich liebe dich wirklich über alles, mein Engel.',
+'Ich bin unglaublich dankbar dafür, dass du in mein Leben gekommen bist und ich dich meine Freundin nennen darf.',
+'Du musst bei mir nicht perfekt sein, mein Engel. Ich liebe dich dafür, wie du bist, und nicht dafür, wie du glaubst sein zu müssen.',
+'Ich freue mich auf all die kleinen und großen Erinnerungen, die wir noch gemeinsam sammeln werden, und hoffe, dass ich noch ganz viele Jahre an deiner Seite verbringen darf.',
+'Selbst wenn ich dir jeden einzelnen Tag sagen würde, wie sehr ich dich liebe, hätte ich wahrscheinlich immer noch nicht oft genug gesagt, wie unglaublich wichtig du mir bist.'
+]},
+{title:'Überrasche mich',short:'Überraschungen',messages:[
+'Herzlichen Glückwunsch, mein Engel! Du hast gerade einen weiteren Grund gewonnen, deinen Noah beim nächsten Treffen ganz fest zu umarmen.',
+'Kleine Erinnerung: Irgendwo sitzt gerade ein unglaublich toller Noah, der unheimlich froh darüber ist, dich in seinem Leben zu haben.',
+'Ich freue mich schon unglaublich auf unser erstes gemeinsames Weihnachten und hoffe, dass wir noch viele weitere gemeinsam verbringen dürfen.',
+'Wenn ich mir gerade etwas wünschen dürfte, würde ich mir wahrscheinlich einfach wünschen, dass du jetzt neben mir liegst.',
+'Du bist mein Engel, meine wunderschöne Polonesische Prinzessin, meine Freundin und der Mensch, mit dem ich noch unglaublich viele schöne Erinnerungen sammeln möchte. Ich liebe dich über alles.'
+]}
+];
+function initial(){return{version:1,intro:false,categories:categories.map(()=>({remaining:[],last:null,cycle:0,seen:[]})),current:null};}
+function validIndex(n,max){return Number.isInteger(n)&&n>=0&&n<max;}
+function validate(s){if(!s||s.version!==1||!Array.isArray(s.categories)||s.categories.length!==6)throw Error('Deine Nachrichtensammlung konnte nicht gelesen werden.');for(const c of s.categories){if(!Array.isArray(c.remaining)||!Array.isArray(c.seen)||c.remaining.some(i=>!validIndex(i,5))||c.seen.some(i=>!validIndex(i,5))||new Set(c.remaining).size!==c.remaining.length||new Set(c.seen).size!==c.seen.length||!(c.last===null||validIndex(c.last,5))||!Number.isInteger(c.cycle)||c.cycle<0)throw Error('Deine Nachrichtensammlung konnte nicht gelesen werden.');}if(s.current&&(!validIndex(s.current.category,6)||!validIndex(s.current.message,5)))throw Error('Die gespeicherte Karte konnte nicht gelesen werden.');return s;}
+function reduce(state,action,random=Math.random){const s=JSON.parse(JSON.stringify(validate(state||initial())));if(action.type==='intro')s.intro=true;else if(action.type==='draw'){
+if(!validIndex(action.category,6))throw Error('Unbekannte Kategorie.');const c=s.categories[action.category];if(c.remaining.length===0){c.remaining=[0,1,2,3,4];for(let i=4;i>0;i--){const j=Math.floor(random()*(i+1));[c.remaining[i],c.remaining[j]]=[c.remaining[j],c.remaining[i]];}if(c.remaining[0]===c.last){const j=1+Math.floor(random()*4);[c.remaining[0],c.remaining[j]]=[c.remaining[j],c.remaining[0]];}c.cycle++;}
+const message=c.remaining.shift();c.last=message;if(!c.seen.includes(message))c.seen.push(message);s.current={category:action.category,message};
+}else if(action.type==='read'){const c=s.categories[action.category];if(!c||!c.seen.includes(action.message))throw Error('Diese Nachricht wartet noch im Automaten.');s.current={category:action.category,message:action.message};}else if(action.type==='close')s.current=null;else throw Error('Unbekannte Aktion.');return s;}
+return{intro,categories,initial,validate,reduce};
+});
+
+(() => {
+'use strict';
+const C=NoahMachineCore,KEY='christmas-time-live-noah20-v1';
+const motifs=[
+'<circle cx="21" cy="15" r="8"/><circle cx="43" cy="15" r="8"/><path d="M8 53V35Q8 23 21 25L32 36L43 25Q56 23 56 35V53M17 33L33 45L48 33M19 54V43M45 54V43"/>',
+'<path d="M32 5L39 23L58 24L43 37L48 56L32 45L16 56L21 37L6 24L25 23Z"/>',
+'<circle cx="32" cy="32" r="25"/><path d="M17 25Q22 17 27 25M37 25Q42 17 47 25M19 36Q32 61 46 36Z"/>',
+'<path d="M5 32Q21 14 32 23Q44 14 59 32Q33 60 5 32ZM5 32Q31 39 59 32M32 24V38"/>',
+'<path d="M32 55C-18 25 15-3 32 17C49-3 82 25 32 55Z"/>',
+'<path d="M9 29H55V56H9ZM5 20H59V30H5ZM32 20V56M32 20C-4 18 15-12 32 20C67-12 70 18 32 20Z"/>'
+];
+const icon=i=>`<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${motifs[i]}</g></svg>`;
+const couple=`<svg viewBox="0 0 180 140" aria-hidden="true"><g class="nm20-boy"><path d="M37 131L41 70Q61 56 77 73L85 131" fill="#365164"/><ellipse cx="60" cy="48" rx="20" ry="25" fill="#efc4a6"/><path d="M40 43Q30 18 58 16Q85 13 83 48L72 30L45 37" fill="#583a35"/><path class="nm20-arm" d="M45 78Q77 106 108 77" fill="none" stroke="#eac1a3" stroke-width="12" stroke-linecap="round"/></g><g class="nm20-girl"><path d="M101 67Q124 56 139 76L156 130Q123 145 87 130Z" fill="#ba4566"/><path d="M94 58Q91 13 122 22Q146 20 145 79L129 73L100 82" fill="#734438"/><ellipse cx="118" cy="49" rx="18" ry="24" fill="#f2c9b0"/><path d="M99 43Q102 21 122 25L139 40L125 34L108 42" fill="#734438"/><path class="nm20-arm" d="M132 79Q98 99 72 72" fill="none" stroke="#f2c9b0" stroke-width="12" stroke-linecap="round"/><path d="M107 24L103 12L115 17L122 6L129 18L139 13L135 28Z" fill="#e6c47b"/></g></svg>`;
+const d=document.createElement('dialog');d.id='noah20';d.setAttribute('aria-labelledby','nm20-title');d.innerHTML=`<div class="nm20-room" aria-hidden="true">${WinterGiftArt.room()}</div><div class="nm20-dust" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="left:${i*37%100}%;animation-delay:-${i}s"></i>`).join('')}</div><div class="nm20-shell"><button class="nm20-exit" aria-label="Zurück zum Adventskalender">×</button><header><span>20. DEZEMBER · IMMER EIN BISSCHEN NOAH</span><h2 id="nm20-title">Dein persönlicher Noah-Automat</h2><p>Dein super toller Noah – rund um die Uhr für dich verfügbar.</p></header><section class="nm20-machine"><div class="nm20-crown" aria-hidden="true">${icon(4)}</div><div class="nm20-sign">NOAH <small>MIT LIEBE GEFÜLLT</small></div><div class="nm20-display"><div class="nm20-noah">${WinterGiftArt.noah}</div><div class="nm20-hug">${couple}</div><div class="nm20-heart">${icon(4)}</div><div class="nm20-status" role="status">Noah ist bereit für dich</div></div><div class="nm20-controls">${C.categories.map((c,i)=>`<button data-category="${i}"><span class="nm20-icon">${icon(i)}</span><span>${c.title}</span><i aria-hidden="true"></i></button>`).join('')}</div><div class="nm20-slot"><span>ETWAS LIEBE ZUM MITNEHMEN</span><div class="nm20-opening"></div><div class="nm20-ticket" aria-hidden="true">Nur für dich</div></div><p class="nm20-footer">Unbegrenzt Liebe. Garantiert original Noah.</p></section><nav class="nm20-tools"><button class="nm20-collection">Deine Nachrichtensammlung <span>0 / 30</span></button><button class="nm20-intro-open">Den Brief von Noah lesen</button></nav><p class="nm20-error" role="alert"></p></div><div class="nm20-fx" aria-hidden="true"></div><section class="nm20-layer" hidden><article class="nm20-paper" role="dialog" aria-modal="true" aria-label="Nachrichtenkarte"><button class="nm20-paper-close" aria-label="Karte schließen">×</button><div class="nm20-paper-icon"></div><span class="nm20-kicker"></span><h3></h3><div class="nm20-text"></div><button class="nm20-paper-back">Zurück zum Automaten</button></article></section><section class="nm20-library" hidden aria-label="Nachrichtensammlung"><header><h3>Deine kleinen Erinnerungen</h3><p>Alle entdeckten Nachrichten bleiben hier für dich.</p><button class="nm20-library-close">Zurück zum Automaten</button></header><div class="nm20-library-list"></div></section></dialog>`;document.body.append(d);
+const $=q=>d.querySelector(q);let state,origin,busy=false,timer,epoch=0,mode='card',ctx,notes=new Set(),lastButton;
+const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function read(){const raw=localStorage.getItem(KEY);return C.validate(raw?JSON.parse(raw):C.initial());}
+async function action(a){const work=()=>{const next=C.reduce(read(),a);localStorage.setItem(KEY,JSON.stringify(next));return next;};state=navigator.locks?await navigator.locks.request(KEY,work):work();return state;}
+function report(e){$('.nm20-error').textContent=e.message||'Deine Sammlung konnte gerade nicht gespeichert werden. Bitte erlaube Website-Daten.';}
+function tone(freq,duration=.25,vol=.035){if(!d.open||document.hidden||document.querySelector('#sound')?.getAttribute('aria-pressed')!=='true')return;try{ctx??=new(window.AudioContext||window.webkitAudioContext)();void ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g).connect(ctx.destination);notes.add(o);o.onended=()=>{notes.delete(o);o.disconnect();g.disconnect();};o.start();o.stop(t+duration+.01);}catch{}}
+function stopSound(){for(const o of notes){try{o.stop();}catch{}}notes.clear();}
+function setBusy(value){busy=value;d.querySelectorAll('[data-category]').forEach(b=>b.disabled=value);}
+function refresh(){const count=state.categories.reduce((n,c)=>n+c.seen.length,0);$('.nm20-collection span').textContent=count+' / 30';}
+function effect(category){d.dataset.effect=String(category);$('.nm20-machine').classList.remove('nm20-processing');void d.offsetWidth;$('.nm20-machine').classList.add('nm20-processing');$('.nm20-fx').replaceChildren();if(!motion())return;for(let i=0;i<20;i++){const p=document.createElement('i');p.innerHTML=category===1&&i%2===0?'<svg viewBox="0 0 64 64"><path d="M32 57V28M32 48Q9 49 12 35Q29 36 32 48M32 40Q56 42 53 29Q39 29 32 40" fill="#79a789" stroke="#79a789" stroke-width="3"/><path d="M32 6C4-5 0 28 20 29C15 45 49 43 47 28C66 22 51-4 32 6Z" fill="#c55571"/><path d="M22 16Q40 7 42 22Q29 38 21 24Q22 12 34 19" fill="none" stroke="#f0a3b4" stroke-width="3"/></svg>':icon(category===3?(i%2?3:4):category===0||category===4?4:category===1?1:i%2?1:4);p.style.left=(12+Math.random()*76)+'%';p.style.setProperty('--dx',(Math.random()*120-60)+'px');p.style.animationDelay=(i*.045)+'s';$('.nm20-fx').append(p);}}
+function openPaper(title,text,kind='card',category=4,animate=false){mode=kind;$('.nm20-library').hidden=true;$('.nm20-layer').hidden=false;$('.nm20-paper h3').textContent=title;$('.nm20-text').textContent=text;$('.nm20-kicker').textContent=kind==='intro'?'EIN BRIEF VON DEINEM NOAH':'EIN KLEINES STÜCK LIEBE, NUR FÜR DICH';$('.nm20-paper-icon').innerHTML=icon(category);$('.nm20-paper-back').textContent=kind==='intro'?'Zu meinem persönlichen Noah-Automaten':'Zurück zum Automaten';$('.nm20-paper').classList.toggle('nm20-envelope',kind==='envelope');$('.nm20-paper').classList.toggle('nm20-unfold',animate&&motion());$('.nm20-paper-close').focus({preventScroll:true});}
+function intro(){openPaper('Mein persönlicher Noah-Automat',C.intro,'intro',4,true);}
+function current(animate=false){if(!state.current)return;const {category,message}=state.current;openPaper(C.categories[category].title,C.categories[category].messages[message],'card',category,animate);}
+async function closePaper(){try{if(mode==='intro')await action({type:'intro'});else await action({type:'close'});$('.nm20-layer').hidden=true;$('.nm20-paper').classList.remove('nm20-unfold');$('.nm20-machine').classList.remove('nm20-processing');delete d.dataset.effect;$('.nm20-status').textContent='Noah ist bereit für dich';setBusy(false);(lastButton||$('.nm20-collection')).focus({preventScroll:true});}catch(e){report(e);}}
+async function draw(category,button){if(busy)return;setBusy(true);lastButton=button;const token=++epoch;try{await action({type:'draw',category});if(!d.open||token!==epoch)return;refresh();$('.nm20-error').textContent='';$('.nm20-status').textContent='Eine kleine Portion Noah für dich …';tone(320,.12);effect(category);tone(523.25,.45,.018);timer=setTimeout(()=>{if(!d.open||token!==epoch)return;current(true);tone(783.99,.65,.025);},motion()?1100:0);}catch(e){report(e);setBusy(false);}}
+function library(){if(busy)return;state=read();refresh();const list=$('.nm20-library-list');list.replaceChildren();C.categories.forEach((c,i)=>{const section=document.createElement('section'),h=document.createElement('h4');h.textContent=c.title+' · '+state.categories[i].seen.length+'/5';section.append(h);if(!state.categories[i].seen.length){const p=document.createElement('p');p.textContent='Hier wartet noch eine kleine Überraschung auf dich.';section.append(p);}for(const n of [...state.categories[i].seen].sort((a,b)=>a-b)){const b=document.createElement('button');b.textContent=c.messages[n];b.onclick=async()=>{try{lastButton=$('.nm20-collection');await action({type:'read',category:i,message:n});current();}catch(e){report(e);}};section.append(b);}list.append(section);});$('.nm20-library').hidden=false;$('.nm20-library-close').focus();}
+d.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>void draw(Number(b.dataset.category),b));$('.nm20-paper-close').onclick=closePaper;$('.nm20-paper-back').onclick=()=>mode==='envelope'?intro():void closePaper();$('.nm20-intro-open').onclick=()=>{if(!busy)intro();};$('.nm20-collection').onclick=()=>{try{library();}catch(e){report(e);}};$('.nm20-library-close').onclick=()=>{$('.nm20-library').hidden=true;$('.nm20-collection').focus();};$('.nm20-exit').onclick=()=>d.close();
+d.addEventListener('cancel',e=>{if(!$('.nm20-layer').hidden){e.preventDefault();void closePaper();}else if(!$('.nm20-library').hidden){e.preventDefault();$('.nm20-library-close').click();}});
+d.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const layer=!$('.nm20-layer').hidden?$('.nm20-layer'):!$('.nm20-library').hidden?$('.nm20-library'):null;if(!layer)return;const focus=[...layer.querySelectorAll('button:not(:disabled)')];if(e.shiftKey&&document.activeElement===focus[0]){e.preventDefault();focus.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===focus.at(-1)){e.preventDefault();focus[0].focus();}});
+d.addEventListener('close',()=>{epoch++;clearTimeout(timer);stopSound();setBusy(false);$('.nm20-fx').replaceChildren();origin?.focus({preventScroll:true});});
+new MutationObserver(()=>{if(document.querySelector('#sound').getAttribute('aria-pressed')!=='true')stopSound();}).observe(document.querySelector('#sound'),{attributes:true,attributeFilter:['aria-pressed']});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSound();});
+function show(button){if(d.open)return;origin=button;epoch++;setBusy(false);$('.nm20-layer').hidden=true;$('.nm20-library').hidden=true;$('.nm20-error').textContent='';$('.nm20-machine').classList.remove('nm20-processing');delete d.dataset.effect;d.showModal();try{state=read();refresh();if(!state.intro){openPaper('Ein kleiner Brief für dich','Öffne den Brief von deinem Noah.','envelope',4);$('.nm20-paper-back').textContent='Brief öffnen';}else if(state.current)current();else d.querySelector('[data-category]').focus();}catch(e){report(e);}if(motion())d.animate([{opacity:0,transform:'scale(.15)'},{opacity:1,transform:'scale(1)'}],{duration:900,easing:'ease-out'});}
+window.ChristmasNoahMachine={show};
+})();
+
 </script></body></html>
+
 
 
 
