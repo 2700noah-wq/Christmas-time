@@ -211,7 +211,7 @@ return {groups,levels,initial,reduce,outcome,minimax,aiMove,summary};
   function payload(e){
     const time=new Date(e.time);
     return {
-      subject:e.rescue?'Weihnachtswebsite – Weihnachten wurde gerettet':e.winter?e.winter.subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
+      subject:e.id==='door-24-complete'?'Weihnachtswebsite – Das große Weihnachtsfinale abgeschlossen':e.rescue?'Weihnachtswebsite – Weihnachten wurde gerettet':e.winter?e.winter.subject:e.journey?'Weihnachtswebsite – Die Reise zu meinem Herzen abgeschlossen':e.royal?'Weihnachtswebsite – Drei königliche Wünsche':e.puzzle?'[Weihnachtswebsite] Puzzle '+e.puzzle+' abgeschlossen':'[Weihnachtswebsite] '+e.type+' · Türchen '+e.day,
       ...(e.puzzle?{Puzzle:e.puzzle+' von 5',Puzzleteile:String(e.count),'Benötigte Zeit':Math.floor(e.elapsed/60)+' Minuten '+Math.floor(e.elapsed%60)+' Sekunden'}:{}),
       ...(e.dinner?{Restaurant:'BURGERISTA Donau Zentrum',Date:'30.12.2026','Ausgewählte Uhrzeit':e.dinner.time,'Anderer Uhrzeitvorschlag':e.dinner.custom||'—'}:{}),
       ...(e.wishes?Object.fromEntries(e.wishes.map((wish,i)=>['Wunsch '+(i+1),wish])):{}),
@@ -595,7 +595,15 @@ return {groups,levels,initial,reduce,outcome,minimax,aiMove,summary};
       s.rescue18=p;return JSON.parse(JSON.stringify(p));
     });void flush();return value;
   }
-  window.ChristmasCalendar={rescueState,rescueResult,winterState,winterAction,journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
+  async function completeDoor24(){
+    if(!adventDoorAvailable(24))return;
+    await change(s=>{
+      const id='door-24-complete';
+      if(s.opened[24]&&!s.events[id])s.events[id]=makeEvent(id,24,'Die Suche nach deinem Noah erfolgreich abgeschlossen.',new Date().toISOString());
+    });
+    render();void flush();
+  }
+  window.ChristmasCalendar={completeDoor24,rescueState,rescueResult,winterState,winterAction,journeyState,journeyResult,royalState,royalMailStatus,royalAction,dayPlanGroups,dayPlanState,dayPlanMailStatus,dayPlanAction,snowSentences,snowState,snowNext,capsuleState,saveCapsuleDraft,sealCapsule,openDoor,opened,show,randomIndex,isAdmin,setAdmin,puzzleState,puzzleAction,dinnerTimes,dinnerState,saveDinnerDraft,confirmDinner,wishState,wishMailStatus,saveWishDraft,confirmWishes};
   render();resume();void flush();
 })();
 
@@ -1553,7 +1561,8 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
-  if(day===24){ChristmasDoor24.show(button);return;}\n  if(day===23){ChristmasTale23.show(button);return;}
+  if(day===24){ChristmasDoor24.show(button);return;}
+  if(day===23){ChristmasTale23.show(button);return;}
   if(day===22){ChristmasMini22.show(button);return;}
   if(day===21){ChristmasPenguin21.show(button);return;}
   if(day===20){ChristmasNoahMachine.show(button);return;}
@@ -2795,7 +2804,7 @@ $('.t23-cover').onclick=()=>go(0);$('.t23-resume').onclick=()=>go(state.page);$(
 window.ChristmasTale23={show(button){if(d.open)return;origin=button;$('.t23-error').textContent='';$('.t23-overlay').hidden=true;d.showModal();try{state=read();cover();}catch(e){error(e);}if(!reduced())d.animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1)'}],{duration:950,easing:'ease-out'});}};
 })();
 
-</script><script src="door24.js?v=24-foundation-1"></script></body></html>
+</script><script src="door24.js?v=24-webgl-1"></script></body></html>
 
 
 

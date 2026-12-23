@@ -1,0 +1,54 @@
+#door24{box-sizing:border-box;position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;border:0;color:#f7ecdb;background:#142039;font:16px/1.5 Georgia,serif}
+#door24[hidden],#door24 [hidden]{display:none!important}
+#door24::backdrop{background:#070c17}
+#door24 *{box-sizing:border-box}
+#door24 button{font:inherit;color:#fff4db;background:#562935;border:1px solid #ba9562;border-radius:8px;padding:.54em .85em;min-height:44px;cursor:pointer;line-height:1.15}
+#door24 button:hover,#door24 button:focus-visible{background:#793749;outline:2px solid #f7d094;outline-offset:2px}
+#door24 button:disabled{opacity:.52;cursor:default}
+#door24 .d24-world,#door24 .d24-look,#door24 .d24-hud,#door24 .d24-film,#door24 .d24-overlay{position:absolute;inset:0}
+#door24 .d24-world canvas{display:block;width:100%;height:100%}
+#door24 .d24-look,#door24 .d24-joystick{touch-action:none}
+#door24 .d24-look{cursor:grab}
+#door24 .d24-look:focus{outline:none}
+#door24 .d24-hud,#door24 .d24-film{pointer-events:none}
+#door24 .d24-hud button,#door24 .d24-joystick,#door24 .d24-film button{pointer-events:auto}
+#door24 .d24-task,#door24 .d24-prompt,#door24 .d24-turn{position:absolute;border:1px solid #c9ab7f66;border-radius:8px;background:#102034d9;padding:7px 12px}
+#door24 .d24-task{left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));max-width:52%;font-size:clamp(12px,2.1vw,17px)}
+#door24 .d24-tools{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:6px}
+#door24 .d24-tools button,#door24 .d24-controls button{background:#152336cf;font:600 clamp(11px,2vw,15px)/1.15 system-ui,sans-serif}
+#door24 .d24-cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #ffebcf;border-radius:50%;box-shadow:0 0 3px #111}
+#door24 .d24-prompt{left:50%;bottom:21%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(12px,2.2vw,16px)}
+#door24 .d24-prompt:empty,#door24 .d24-turn,#door24 .d24-joystick,#door24 .d24-controls{display:none}
+#door24 .d24-touch .d24-joystick,#door24 .d24-touch .d24-controls{display:flex}
+#door24 .d24-joystick{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:clamp(80px,18vw,112px);aspect-ratio:1;border:1px solid #e6d3ad99;border-radius:50%;background:#10203988;align-items:center;justify-content:center}
+#door24 .d24-joystick i{width:44%;aspect-ratio:1;border-radius:50%;background:#d7c5a37a;border:1px solid #e5c991;pointer-events:none}
+#door24 .d24-controls{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));gap:7px;align-items:end;flex-wrap:wrap;justify-content:end;max-width:68%}
+#door24 .d24-controls button:not(:disabled)[data-act=interact],#door24 .d24-controls button[aria-pressed=true]{background:#684230;box-shadow:0 0 14px #efd49666;color:#fff1b5}
+#door24 .d24-overlay{overflow:auto;display:grid;align-items:safe center;justify-items:center;padding:clamp(12px,4vw,36px);background:#101a2bb5}
+#door24 .d24-overlay[data-kind=start]{background:radial-gradient(ellipse at 75% 15%,#394f68,#15223a 48%,#15101e 90%)}
+#door24 .d24-paper{position:relative;width:min(100%,650px);padding:clamp(18px,4vw,42px);border:1px solid #c8a373;border-radius:16px;background:linear-gradient(145deg,#28283b,#1a2336);box-shadow:0 16px 70px #0007;color:#fff4e2}
+#door24 .d24-overlay[data-kind=gift] .d24-paper,#door24 .d24-overlay[data-kind=voucher] .d24-paper{background:linear-gradient(145deg,#612b3a,#2e1828);outline:1px solid #dcb78466;outline-offset:-8px}
+#door24 .d24-paper h2{color:#f9dcad;font-size:clamp(26px,5vw,47px);font-weight:500;line-height:1.14;margin:0 28px .5em 0;outline:none}
+#door24 .d24-kicker{color:#e6bc84;font:600 .72rem/1.4 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;margin-top:0}
+#door24 .d24-close{position:absolute;top:11px;right:11px;padding:0;width:44px;font-size:24px}
+#door24 .d24-content{white-space:pre-line}
+#door24 .d24-content p{margin:.65em 0}
+#door24 .d24-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+#door24 .d24-actions button:first-child{background:#794035}
+#door24 .d24-film{background:linear-gradient(transparent 62%,#11152ac4);display:grid;align-content:end;justify-items:center;padding:0 12px max(16px,env(safe-area-inset-bottom));text-align:center}
+#door24 .d24-film p{font-size:clamp(18px,4vw,35px);white-space:pre-line;max-width:740px;font-weight:500;text-shadow:0 2px 6px #000;margin-bottom:12px}
+#door24 .d24-status{pointer-events:none;position:absolute;bottom:2px;left:8px;margin:0}
+#door24 .d24-status:empty{display:none}
+#door24 button.d24-globe{display:block;margin:auto;background:transparent;border:0;padding:0;max-width:250px;width:100%}
+#door24 .d24-glass{display:block;position:relative;overflow:hidden;border-radius:50%;aspect-ratio:1;box-shadow:inset 0 0 16px 8px #f4fcff,0 0 25px #f5cb8766;border:3px solid #e7eef9}
+#door24 .d24-glass svg{width:100%;height:100%;display:block}
+#door24 .d24-glass i{width:3px;height:3px;border-radius:50%;position:absolute;top:var(--y);left:var(--x);background:#fffafa;animation:d24Snow 4s var(--delay) infinite linear}
+#door24 .d24-shake .d24-glass i{animation:d24Swirl 1.65s var(--delay) infinite ease-in-out}
+#door24 .d24-base{display:block;margin:-9px auto 0;position:relative;border-radius:12px;background:linear-gradient(115deg,#916236,#edc886 43%,#aa7439);color:#322215;font-size:13px;width:94%;padding:12px}
+#door24 .d24-globe-page{text-align:center}
+#door24 .d24-overlay[data-kind=voucher] .d24-content::after{content:'♡';display:grid;place-items:center;margin:20px auto 0;width:52px;height:52px;border-radius:50%;background:#9e394b;color:#f2d89b;font-size:30px;border:3px double #dc8590}
+@keyframes d24Snow{from{transform:translateY(-28px);opacity:.2}to{transform:translateY(36px);opacity:.85}}
+@keyframes d24Swirl{50%{transform:translate(30px,-42px) scale(1.35);opacity:1}to{transform:translate(-23px,28px);opacity:.5}}
+@media (orientation:portrait) and (pointer:coarse){#door24 .d24-turn{display:block;top:68px;right:12px;font-size:11px}}
+@media (max-width:440px){#door24 .d24-tools{top:59px}#door24 .d24-task{right:12px;max-width:none}#door24 .d24-turn{top:112px}#door24 .d24-controls{max-width:62%}}
+@media (prefers-reduced-motion:reduce){#door24 .d24-glass i{animation:none}}
