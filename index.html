@@ -1553,7 +1553,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
-  if(day===23){ChristmasTale23.show(button);return;}
+  if(day===24){ChristmasDoor24.show(button);return;}\n  if(day===23){ChristmasTale23.show(button);return;}
   if(day===22){ChristmasMini22.show(button);return;}
   if(day===21){ChristmasPenguin21.show(button);return;}
   if(day===20){ChristmasNoahMachine.show(button);return;}
@@ -2795,7 +2795,7 @@ $('.t23-cover').onclick=()=>go(0);$('.t23-resume').onclick=()=>go(state.page);$(
 window.ChristmasTale23={show(button){if(d.open)return;origin=button;$('.t23-error').textContent='';$('.t23-overlay').hidden=true;d.showModal();try{state=read();cover();}catch(e){error(e);}if(!reduced())d.animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1)'}],{duration:950,easing:'ease-out'});}};
 })();
 
-</script></body></html>
+</script><script src="door24.js?v=24-foundation-1"></script></body></html>
 
 
 
