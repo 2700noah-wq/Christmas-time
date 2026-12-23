@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="noah-machine.css?v=20-1">
 <link rel="stylesheet" href="penguin.css?v=21-1">
 <link rel="stylesheet" href="mini.css?v=22-1">
+<link rel="stylesheet" href="tale.css?v=23-1">
 </head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
@@ -1552,6 +1553,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===23){ChristmasTale23.show(button);return;}
   if(day===22){ChristmasMini22.show(button);return;}
   if(day===21){ChristmasPenguin21.show(button);return;}
   if(day===20){ChristmasNoahMachine.show(button);return;}
@@ -2516,6 +2518,281 @@ d.querySelectorAll('[data-activity]').forEach(b=>b.onclick=()=>enter(Number(b.da
 d.addEventListener('cancel',e=>{if(!$('.mn22-overlay').hidden){e.preventDefault();closeSheet();}else if(activity!==-1){e.preventDefault();enter(-1);}});d.addEventListener('keydown',e=>{if(e.key!=='Tab'||$('.mn22-overlay').hidden)return;const all=[...$('.mn22-overlay').querySelectorAll('button,input')].filter(x=>!x.disabled);if(e.shiftKey&&document.activeElement===all[0]){e.preventDefault();all.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===all.at(-1)){e.preventDefault();all[0].focus();}});
 d.addEventListener('close',()=>{visit++;cancel();for(const t of timers)clearTimeout(t);timers.clear();clearTimeout(idleTimer);clearTimeout(bubbleTimer);$('.mn22-particles').replaceChildren();d.getAnimations({subtree:true}).forEach(a=>a.cancel());if(audio){void audio.close().catch(()=>{});audio=null;}origin?.focus({preventScroll:true});});const toggle=document.querySelector('#sound');if(toggle)new MutationObserver(()=>{soundLabel();if(!on())stopAudio();else if([6,7].includes(activity)&&d.open&&$('.mn22-overlay').hidden)startMusic();}).observe(toggle,{attributes:true,attributeFilter:['aria-pressed']});document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAudio();clearTimeout(idleTimer);d.classList.add('mn22-paused');}else{d.classList.remove('mn22-paused');if(d.open&&[6,7].includes(activity))startMusic();scheduleIdle();}});
 window.ChristmasMini22={show(button){if(d.open)return;origin=button;visit++;activity=-1;cancel();$('.mn22-overlay').hidden=true;$('.mn22-error').textContent='';$('.mn22-skip').hidden=true;d.showModal();try{state=read();render();if(!state.met){pose('greeting',6900,greetingDone);$('.mn22-skip').hidden=false;$('.mn22-envelope').hidden=true;say('Da ist ja mein wunderschöner Engel!');}else{say('Schön, dass du da bist, mein Engel.');scheduleIdle();}$('.mn22-man').focus({preventScroll:true});}catch(e){error(e);}if(!quietMotion())d.animate([{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1)'}],{duration:900,easing:'ease-out'});}};
+})();
+
+(function(root,factory){const c=factory();if(typeof module==='object')module.exports=c;else root.Tale23Core=c;})(this,()=>{
+'use strict';
+const titles=['Ein ganz besonderes Märchen','Der unglaublich bescheidene Prinz','Die wunderschöne Polonesische Prinzessin','Wie der Prinz sein Herz verlor','Die kleinen Dinge','Auch Prinzessinnen haben schlechte Tage','Das königliche Duell','Ein Blick in ihre gemeinsame Zukunft','Ihr erstes gemeinsames Weihnachten','Und wenn sie nicht gestorben sind ...'];
+const pages=[`Mein Engel,
+
+heute möchte ich dir ein kleines Märchen erzählen.
+
+Es handelt von einem unglaublich wunderschönen, intelligenten, talentierten und selbstverständlich sehr bescheidenen Prinzen und einer Prinzessin, die für ihn wunderschöner war als alles andere auf dieser Welt.
+
+Vielleicht kommt dir die Geschichte an manchen Stellen ein bisschen bekannt vor.
+
+Und vielleicht hat der Autor bei der Beschreibung des Prinzen auch ein ganz kleines bisschen übertrieben.
+
+Aber eine Sache in diesem Märchen ist vollkommen wahr.
+
+Der Prinz liebt seine Prinzessin wirklich über alles.
+
+Viel Spaß beim Lesen, mein Engel.`,
+`Es war einmal, in einem weit entfernten Königreich, ein junger Prinz namens Noah.
+
+Der Prinz war laut eigener Aussage unglaublich wunderschön, intelligent, talentiert, lustig und vor allem sehr bescheiden.
+
+Zumindest erzählte er das jedem, der bereit war, ihm lange genug zuzuhören.
+
+Er besaß ein großes Schloss, eine goldene Krone und vermutlich ein etwas zu großes Selbstbewusstsein.
+
+Doch obwohl er all diese Dinge hatte, fehlte ihm etwas.
+
+Er wusste nur noch nicht, dass dieses Etwas eines Tages in Form einer wunderschönen Prinzessin in sein Leben kommen würde.`,
+`Eines Tages begegnete der Prinz einer wunderschönen Prinzessin aus einem anderen Königreich.
+
+Sie war jedoch nicht einfach irgendeine Prinzessin.
+
+Sie war seine wunderschöne Polonesische Prinzessin.
+
+Und obwohl der Prinz normalerweise sehr gerne darüber sprach, wie unglaublich toll er selbst war, gab es plötzlich jemanden, über den er noch viel lieber sprach.
+
+Er liebte ihr wunderschönes Lächeln, ihre kleinen Eigenheiten und die Art, wie sie ihn zum Lachen brachte.
+
+Je mehr Zeit er mit ihr verbrachte, desto mehr bemerkte er, dass sie für ihn etwas ganz Besonderes war.
+
+Und zum ersten Mal musste der Prinz zugeben, dass es tatsächlich jemanden gab, der noch wunderschöner war als er selbst.
+
+Was für ihn selbstverständlich eine äußerst schwierige Erkenntnis war.`,
+`Mit der Zeit verbrachten der Prinz und die Prinzessin immer mehr schöne Momente miteinander.
+
+Sie redeten, lachten und sammelten kleine Erinnerungen, die für den Prinzen immer wertvoller wurden.
+
+Und irgendwann bemerkte der Prinz etwas äußerst Beunruhigendes.
+
+Sein Herz war verschwunden.
+
+Er suchte in seinem Schloss, in seiner Schatzkammer und sogar unter seiner wunderschönen goldenen Krone.
+
+Doch er konnte es einfach nicht finden.
+
+Bis er schließlich verstand, dass seine Prinzessin es längst gewonnen hatte.
+
+Und das Lustige daran war, dass er es überhaupt nicht zurückhaben wollte.
+
+Denn bei ihr war sein Herz genau dort, wo es hingehörte.`,
+`Der Prinz bemerkte schnell, dass er gar keine großen königlichen Abenteuer brauchte, um glücklich zu sein.
+
+Manchmal reichte es ihm vollkommen aus, einfach neben seiner Prinzessin zu sitzen.
+
+Er liebte es, wenn sie lachte.
+
+Besonders süß fand er es, wenn sie während des Essens lachte und dabei ihre Hand vor ihren Mund hielt.
+
+Er liebte die kleinen Gespräche, die Umarmungen und die Momente, in denen sie einfach gemeinsam Zeit verbrachten.
+
+Und selbst die gewöhnlichsten Tage wurden für ihn zu wunderschönen Erinnerungen, sobald seine Prinzessin ein Teil davon war.
+
+Denn für den Prinzen waren nicht die großen Schätze seines Königreichs das Wertvollste.
+
+Es waren die kleinen Momente mit ihr.`,
+`Doch natürlich bestand auch dieses Märchen nicht ausschließlich aus wunderschönen und glücklichen Tagen.
+
+Denn selbst die wunderschönste Prinzessin aller Königreiche hatte manchmal Tage, an denen ihr nicht zum Lächeln zumute war.
+
+Und der Prinz wollte ihr nicht erzählen, dass sie immer glücklich sein musste.
+
+Er wollte nicht nur an ihrer Seite sein, wenn sie lachte, sondern auch dann, wenn sie traurig war, sich Sorgen machte oder einfach einen schlechten Tag hatte.
+
+Er konnte vielleicht nicht jedes Problem lösen und auch nicht jede traurige Wolke verschwinden lassen.
+
+Aber er konnte ihr zuhören, ihr seine Hand anbieten und ihr zeigen, dass sie bei ihm nicht so tun musste, als wäre alles in Ordnung.
+
+Denn er liebte nicht nur die glückliche Seite seiner Prinzessin.
+
+Er liebte sie als ganzen Menschen.`,
+`Eines Tages beschloss der Prinz, seiner Prinzessin zu beweisen, wie unglaublich talentiert er war.
+
+Er forderte sie zu einem königlichen Duell heraus.
+
+Natürlich war er sich vollkommen sicher, dass er gewinnen würde.
+
+Schließlich war er laut eigener Aussage der talentierteste Prinz des gesamten Königreichs.
+
+Doch seine Prinzessin hatte andere Pläne.
+
+Und so musste der Prinz feststellen, dass er vielleicht doch nicht ganz so unbesiegbar war, wie er immer behauptete.
+
+Aber wenn er schon gegen jemanden verlieren musste, dann verlor er am liebsten gegen seine wunderschöne Prinzessin.
+
+Zumindest behauptete er das anschließend.`,
+`Der Prinz begann immer öfter darüber nachzudenken, welche Abenteuer er in Zukunft noch gemeinsam mit seiner Prinzessin erleben wollte.
+
+Er stellte sich vor, wie sie eines Tages in ihrem eigenen kleinen Königreich wohnen könnten.
+
+Wie sie gemeinsam aufwachen, frühstücken, Weihnachten feiern und darüber diskutieren würden, wer heute aufstehen und das Licht ausschalten muss.
+
+Er stellte sich gemeinsame Reisen, gemütliche Filmabende, spontane Unternehmungen und viele weitere wunderschöne Erinnerungen vor.
+
+Natürlich wusste der Prinz nicht genau, wie ihre Zukunft einmal aussehen würde.
+
+Aber er hoffte, dass er noch unglaublich viele schöne Jahre an der Seite seiner Prinzessin verbringen durfte.
+
+Denn für ihn war nicht entscheidend, wie groß ihr zukünftiges Schloss sein würde.
+
+Viel wichtiger war ihm, mit wem er darin wohnen durfte.`,
+`Und schließlich näherte sich ein ganz besonderer Tag im Königreich.
+
+Das erste gemeinsame Weihnachten des Prinzen und seiner wunderschönen Prinzessin.
+
+Der Prinz freute sich unglaublich darauf.
+
+Nicht wegen der vielen Geschenke, der wunderschönen Dekorationen oder des königlichen Weihnachtsessens.
+
+Sondern weil er dieses Weihnachten mit einem Menschen erleben durfte, der ihm unglaublich wichtig geworden war.
+
+Er hoffte, dass dieses Weihnachtsfest nur das erste von vielen gemeinsamen Weihnachtsfesten sein würde.
+
+Und während draußen langsam der Schnee fiel, nahm er die Hand seiner Prinzessin und bat sie um einen Tanz.
+
+Denn für diesen einen Moment wollte er einfach nur ihre Nähe genießen.`,
+`Und wenn sie nicht gestorben sind, dann lieben sie sich noch heute.
+
+Aber eigentlich wäre das kein besonders passendes Ende für dieses Märchen.
+
+Denn die Geschichte des Prinzen und seiner wunderschönen Prinzessin hat gerade erst angefangen.
+
+Es gibt noch so viele Orte, die sie gemeinsam besuchen können, so viele Dinge, die sie gemeinsam erleben können, und so viele wunderschöne Erinnerungen, die noch darauf warten, von ihnen gesammelt zu werden.
+
+Und der Prinz hofft, dass er noch ganz viele weitere Kapitel gemeinsam mit seiner Prinzessin schreiben darf.
+
+Denn von all den Geschichten, die er jemals hätte erzählen können, ist die Geschichte mit ihr seine absolute Lieblingsgeschichte.`];
+const letter=`Mein Engel,
+
+natürlich bin ich kein echter Prinz und wir wohnen leider auch nicht in einem wunderschönen Schloss.
+
+Wobei ich persönlich finde, dass ich zumindest die Voraussetzungen für einen unglaublich wunderschönen Prinzen erfüllen würde.
+
+Aber auch wenn das gerade nur ein kleines Märchen war, gibt es darin ganz viele Dinge, die ich wirklich genauso meine.
+
+Ich liebe die kleinen Momente mit dir. Ich liebe dein wunderschönes Lächeln, deine kleinen Eigenheiten und die Art, wie du mit mir umgehst.
+
+Ich liebe es, dass du mir nicht nur deine glückliche, sondern auch manchmal deine traurige und verletzliche Seite zeigst.
+
+Und ich liebe es, dass selbst die gewöhnlichsten Momente mit dir zu Erinnerungen werden, die ich niemals vergessen möchte.
+
+Ich kann dir vielleicht kein ganzes Königreich schenken, aber ich möchte dir so viele schöne Erinnerungen schenken, wie ich nur kann.
+
+Ich freue mich unglaublich auf unser erstes gemeinsames Weihnachten und hoffe, dass wir noch ganz viele weitere gemeinsam verbringen dürfen.
+
+Und falls du dich irgendwann einmal fragst, wer die wunderschönste Prinzessin in meinem kleinen Königreich ist, dann hoffe ich, dass du die Antwort bereits kennst.
+
+Du bist es, mein Engel.
+
+Ich liebe dich wirklich über alles, meine wunderschöne Polonesische Prinzessin.
+
+Dein selbstverständlich immer noch unglaublich bescheidener Prinz Noah.`;
+const certificate=`Die offizielle königliche Ernennungsurkunde
+
+Hiermit wird meine wunderschöne Polonesische Prinzessin offiziell und auf unbestimmte Zeit zur Königin des Herzens ihres super tollen Noah ernannt.
+
+Mit dieser Ernennung erhält sie folgende königliche Privilegien:
+
+- Unbegrenzt viele Küsschen
+- Ganz viele lange Umarmungen
+- Das Recht, ihren Prinzen jederzeit zu ärgern
+- Das Recht, ihren Prinzen gelegentlich daran zu erinnern, dass er vielleicht doch nicht ganz so bescheiden ist
+- Einen dauerhaften Platz im Herzen ihres Noah
+
+Ausgestellt von: Prinz Noah, dem selbstverständlich wunderschönsten und bescheidensten Prinzen aller Königreiche.
+
+Gültigkeit: Für immer.`;
+const wishes=['Viele gemeinsame Reisen','Ein gemütliches gemeinsames Zuhause','Ein gemeinsames Haustier','Viele romantische Dates','Gemeinsame Weihnachtstraditionen','Viele lustige Abenteuer','Ganz viele gemütliche Filmabende','Unzählige gemeinsame Erinnerungen'];
+const quotes={crown:'Eine so wunderschöne Krone für einen so wunderschönen Prinzen. Was für ein Zufall.',rose:'Für die wunderschönste Prinzessin aller Königreiche.',hearts:'Hiermit bestätige ich offiziell, dass mein Herz meiner wunderschönen Prinzessin gehört.',kind:'Du musst nicht immer lächeln, meine wunderschöne Prinzessin. Ich liebe dich genauso an deinen schlechten Tagen wie an deinen guten.',duel:'Ich habe dich selbstverständlich gewinnen lassen. Alles andere wäre vollkommen unrealistisch.',dance:'Darf ich um diesen Tanz bitten, meine wunderschöne Polonesische Prinzessin?'};
+const initial=()=>({version:1,opened:false,page:0,read:[],animations:[],hearts:[],wishes:[],epilog:false,letter:false,certificate:false,duel:false});
+const ix=(n,max)=>Number.isInteger(n)&&n>=0&&n<max;
+function validate(s){if(!s||s.version!==1||!ix(s.page,10)||!['opened','epilog','letter','certificate','duel'].every(k=>typeof s[k]==='boolean')||!['read','animations','hearts','wishes'].every(k=>Array.isArray(s[k])&&new Set(s[k]).size===s[k].length&&s[k].every(x=>ix(x,k==='hearts'?3:k==='wishes'?8:10)))||s.wishes.length>3)throw Error('Das gespeicherte Lesezeichen konnte nicht gelesen werden. Deine Daten wurden nicht verändert.');return s;}
+function reduce(current,a){const s=JSON.parse(JSON.stringify(validate(current)));if(a.type==='page'){if(!ix(a.value,10))throw Error('Unbekannte Seite');s.opened=true;s.page=a.value;if(!s.read.includes(a.value))s.read.push(a.value);if(!s.animations.includes(a.value))s.animations.push(a.value);if(a.value===9){s.epilog=true;s.certificate=true;}}else if(a.type==='heart'){if(!ix(a.value,3))throw Error('Unbekanntes Herz');if(!s.hearts.includes(a.value))s.hearts.push(a.value);}else if(a.type==='wish'){if(!ix(a.value,8))throw Error('Unbekannter Wunsch');if(s.wishes.includes(a.value))s.wishes=s.wishes.filter(x=>x!==a.value);else if(s.wishes.length<3)s.wishes.push(a.value);else throw Error('Du kannst drei Wünsche auswählen. Tippe einen ausgewählten Wunsch an, um ihn auszutauschen.');}else if(a.type==='letter')s.letter=true;else if(a.type==='duel')s.duel=true;else throw Error('Unbekannte Aktion');return validate(s);}
+return{titles,pages,letter,certificate,wishes,quotes,initial,validate,reduce};
+});
+
+(()=>{'use strict';let serial=0;
+const svg=(body,view='0 0 1000 680')=>`<svg viewBox="${view}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+const crown='<path d="M20 64L10 20L35 39L50 9L65 39L90 20L80 64Z" fill="#d5b064" stroke="#f4dca3" stroke-width="3"/><path d="M22 58H78V73H22Z" fill="#b58a43" stroke="#e9c47d" stroke-width="3"/><circle cx="50" cy="46" r="5" fill="#943f4b"/><circle cx="10" cy="17" r="5" fill="#f2d794"/><circle cx="50" cy="8" r="5" fill="#f2d794"/><circle cx="90" cy="17" r="5" fill="#f2d794"/>';
+const heart='<path d="M50 86C-8 51 9-5 50 25C91-5 108 51 50 86Z" fill="#a83c51" stroke="#db8e91" stroke-width="2"/>';
+const rose='<path d="M50 50Q65 86 48 120" fill="none" stroke="#527353" stroke-width="5"/><path d="M55 92Q22 94 24 68Q47 67 55 92M56 77Q80 49 90 67Q82 87 56 77" fill="#45694d"/><path d="M49 61C10 57 11 20 35 17C50-9 85 10 84 32C108 49 82 75 49 61Z" fill="#8f3547"/><path d="M28 34Q50 11 71 33Q66 59 41 54Q31 42 48 32Q67 27 61 46" fill="none" stroke="#c16572" stroke-width="6"/><path d="M22 39Q32 61 53 60M70 20Q89 40 77 54" fill="none" stroke="#d57c83" stroke-width="4"/>';
+function person(girl,calm=false){const state={outfit:0,girl:{hair:0,color:0,outfit:1}};let art=Mini22Art.figure(girl,state).replaceAll('mn22-','t23-').replaceAll('#873d4b','#763346').replaceAll('#638889','#8c5668');const cape='<path d="M68 151Q20 184 29 330Q107 371 190 329Q195 190 150 151Z" fill="#642836" stroke="#d8b272" stroke-width="3"/>';art=art.replace('<g class="t23-person">','<g class="t23-person">'+(girl?'':cape));const dress=girl?'<path d="M75 186Q110 201 145 186L185 335Q113 366 37 335Z" fill="#8c5668" stroke="#ceab76" stroke-width="3"/><path d="M75 200L65 329M145 200L158 330M107 203V343" stroke="#bb8795" stroke-width="3"/><path d="M44 327Q110 351 178 327" fill="none" stroke="#e1bf85" stroke-width="5"/>':'<path d="M69 163Q110 188 151 163M64 244H156" fill="none" stroke="#d5b064" stroke-width="5"/><path d="M108 182V253" stroke="#c3a05f" stroke-width="3"/>';
+art=art.replace('<g class="t23-head">',dress+'<g class="t23-head">');art=art.replace('</g></g></svg>','<g transform="translate(72 -6) scale(.76)">'+crown+'</g></g></g></svg>');if(calm)art=art.replace('M96 129Q110 141 124 129','M99 133Q110 134 121 132');return art;}
+const pine=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-8 0H8V40H-8" fill="#6f5446"/><path d="M0-170L-45-90H-28L-75-22H-50L-95 45H95L50-22H75L28-90H45Z" fill="#31594f"/><path d="M0-170L-45-90Q-9-73 0-98Q12-74 45-90M-28-90L-75-22Q-20-4 0-25Q20-4 75-22M-50-22L-95 45Q-22 60 0 37Q30 60 95 45" fill="#e2e8de"/></g>`;
+function castle(x,y,s=1,cozy=false){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 92H240V280H0Z" fill="${cozy?'#bc9c80':'#b8aa9a'}" stroke="#e6d6b7" stroke-width="4"/><path d="M-18 92L120 12L258 92Z" fill="#7e4554" stroke="#ebede2" stroke-width="10"/>${[-25,213].map((x,i)=>`<g transform="translate(${x} 0)"><path d="M0 48H55V280H0Z" fill="#cab99c"/><path d="M-9 48L27-24L64 48Z" fill="#ba9454" stroke="#e8d7aa" stroke-width="4"/><path d="M27-24V-55L61-43L27-34" fill="#843947" stroke="#c6a463" stroke-width="2"/><path d="M15 88Q27 65 40 88V123H15Z" fill="#f3d9a1"/></g>`).join('')}<path d="M92 280V208Q120 166 148 208V280Z" fill="#59483f" stroke="#d7b87d" stroke-width="5"/>${[36,172].map(x=>`<path class="t23-lit" d="M${x} 143Q${x+16} 119 ${x+32} 143V175H${x}Z" fill="#f4d9a1" stroke="#826953" stroke-width="5"/>`).join('')}<path d="M0 280H240" stroke="#f3f0e2" stroke-width="12"/></g>`;}
+const chandelier=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-100V0M-90 0Q-80 65 0 40Q80 65 90 0M-50 10Q-40 50 0 40Q40 50 50 10" fill="none" stroke="#c5a15b" stroke-width="9"/>${[-90,-50,0,50,90].map((v,i)=>`<path d="M${v} ${i===2?18:0}v-25" stroke="#f2d9a5" stroke-width="10"/><ellipse class="t23-flame" cx="${v}" cy="${i===2?-15:-33}" rx="5" ry="10" fill="#f7d085"/>`).join('')}<path d="M0 40L-13 65L0 83L13 65Z" fill="#d9bc7f"/></g>`;
+const fireplace='<g transform="translate(55 256)"><path d="M0 0H230V245H0Z" fill="#876857" stroke="#c4a780" stroke-width="8"/><path d="M30 45Q115-5 200 45V215H30Z" fill="#302727"/><path class="t23-flame" d="M51 194Q31 155 86 101Q78 141 110 124Q120 65 146 56Q135 126 165 136Q202 180 171 211H66Z" fill="#e7a25e"/><path class="t23-flame" d="M84 205Q65 177 112 151Q114 177 143 163Q170 194 147 211Z" fill="#f3d090"/><path d="M-15 0H245M-10 245H242" stroke="#d0b38b" stroke-width="20"/><path d="M29-16V-54M185-16V-54" stroke="#ead3a5" stroke-width="13"/><ellipse class="t23-flame" cx="29" cy="-65" rx="6" ry="13" fill="#f9ce79"/><ellipse class="t23-flame" cx="185" cy="-65" rx="6" ry="13" fill="#f9ce79"/></g>';
+const tree='<g transform="translate(830 405)"><path d="M-8 0H8V90H-8" fill="#70503c"/><path d="M0-260L-46-170H-30L-80-73H-55L-116 32H116L55-73H80L30-170H46Z" fill="#315648"/><path d="M-35-170Q0-145 35-170M-60-90Q0-55 60-90M-95 5Q0 55 95 5" fill="none" stroke="#d7b66a" stroke-width="5"/><path d="M0-282L8-266L27-263L13-249L17-230L0-240L-17-230L-13-249L-27-263L-8-266Z" fill="#e3be70"/>'+[[-22,-170],[30,-123],[-42,-90],[47,-45],[-68,-9],[0,-25],[73,17]].map(([x,y],i)=>`<circle class="t23-lit" cx="${x}" cy="${y}" r="7" fill="${i%2?'#e4be6c':'#a14b59'}"/>`).join('')+'<path d="M-104 60H-40V112H-104Z" fill="#9c4757"/><path d="M-70 60V112" stroke="#d3b06b" stroke-width="9"/><path d="M7 67H65V111H7Z" fill="#917653"/><path d="M34 67V111" stroke="#d5ba89" stroke-width="10"/></g>';
+function scene(n){const id='t23scene'+(++serial),outside=[1,2,3,6,7].includes(n);let b=`<defs><linearGradient id="${id}sky" x2="0" y2="1"><stop stop-color="${n===3?'#8b687e':n===2?'#c3bab0':'#34465b'}"/><stop offset="1" stop-color="${n===3?'#e0ad91':'#93a9ac'}"/></linearGradient><radialGradient id="${id}glow"><stop stop-color="#f3bd72" stop-opacity=".35"/><stop offset="1" stop-color="#f3bd72" stop-opacity="0"/></radialGradient></defs>`;
+if(outside){b+=`<path d="M0 0H1000V680H0Z" fill="url(#${id}sky)"/><circle cx="790" cy="105" r="49" fill="#f1d5a4" opacity=".8"/><g class="t23-clouds" fill="#e6ded6" opacity=".22"><ellipse cx="150" cy="106" rx="160" ry="31"/><ellipse cx="640" cy="175" rx="180" ry="25"/></g><path d="M0 380L170 235L330 389L540 240L780 382L900 255L1000 367V680H0Z" fill="#7f9298"/><path d="M0 410Q270 355 520 414Q750 365 1000 404V680H0Z" fill="#e0e5df"/>`;
+if(n===1){b+=castle(255,111,1.3)+pine(88,408,.7)+pine(892,416,.7)+`<path d="M0 521H1000V680H0Z" fill="#8e7967"/><path d="M0 507H1000M0 615H1000" stroke="#e4cfac" stroke-width="19"/>${Array.from({length:14},(_,i)=>`<path d="M${i*80+20} 513V615" stroke="#cfba99" stroke-width="13"/>`).join('')}`;}
+if(n===2){b+=`<path d="M420 410L160 680H850L576 410Z" fill="#bfae9a"/><ellipse cx="275" cy="469" rx="115" ry="40" fill="#76959b" stroke="#b6a58e" stroke-width="14"/><path d="M275 461V327M230 377Q275 408 320 377" fill="none" stroke="#c6bda8" stroke-width="15"/><path class="t23-water" d="M275 328Q210 325 213 408M275 328Q339 325 341 408" fill="none" stroke="#d5e7e2" stroke-width="4"/>${[70,150,800,910].map((x,i)=>`<g transform="translate(${x} ${420+i%2*90}) scale(.9)">${rose}<path d="M12 42Q45 57 83 39" stroke="#f1eee0" stroke-width="6" fill="none"/></g>`).join('')}`;}
+if(n===3){b+=`<path d="M510 410Q710 490 460 570L390 680H750Q580 550 753 488Q670 431 582 410" fill="#6d8d9d"/><path class="t23-water" d="M520 470L650 470M490 584L615 584M480 620L680 620" stroke="#b8d0d0" stroke-width="4"/>${castle(102,225,.52)}<path d="M0 528Q450 367 1000 515V595Q450 446 0 610Z" fill="#95816f" stroke="#cfb894" stroke-width="12"/>${Array.from({length:12},(_,i)=>`<path d="M${i*90} ${510-Math.sin(i/11*Math.PI)*77}v75" stroke="#dbc9a7" stroke-width="13"/>`).join('')}`;}
+if(n===6){b+=`<path d="M0 110H1000V460H0Z" fill="#ac9980"/>${[0,240,480,720,960].map(x=>`<path d="M${x} 90h70v380h-70Z" fill="#c0ad90"/><path d="M${x+10} 110v-70l50 18l-50 25" fill="#8d384d"/>`).join('')}<path d="M370 459L223 680H810L650 459Z" fill="#8d384a" stroke="#d2ae66" stroke-width="10"/>${[80,180,820,920].map(x=>`<g class="t23-crowd" transform="translate(${x} 387)"><ellipse cy="54" rx="30" ry="50" fill="#6e6270"/><circle r="24" fill="#d8b097"/><path d="M-17 4Q0 22 17 4" fill="none" stroke="#865747" stroke-width="3"/><path d="M-23 42L-43 6M23 42L43 6" stroke="#c6a38f" stroke-width="13"/></g>`).join('')}`;}
+if(n===7){b+=castle(302,170,1.25,true)+pine(100,427,1.1)+pine(878,441,.9)+`<path d="M477 523L270 680H760L551 523Z" fill="#a79483"/><path d="M35 557H248M720 557H969" stroke="#bbab8e" stroke-width="10"/>`+`<g transform="translate(160 290) scale(.42)">${tree}</g>`;}
+}else{b+=`<path d="M0 0H1000V680H0Z" fill="${n===5?'#414655':'#4c3434'}"/><path d="M0 480H1000V680H0Z" fill="#80634d"/>${Array.from({length:8},(_,i)=>`<path d="M${i*140} 480L${(i-3)*230+430} 680" stroke="#a2815d" stroke-width="3"/>`).join('')}<path d="M15 20H985V470H15Z" fill="none" stroke="#b38c54" stroke-width="3"/>`;
+const win=`<g><path d="M565 385V116Q715-30 866 116V385Z" fill="url(#${id}sky)" stroke="#c1a473" stroke-width="13"/><path d="M571 300Q690 245 860 309V379H571Z" fill="#b9ccd0"/>${castle(650,208,.32)}<path d="M715 52V388M566 221H864" stroke="#b29a76" stroke-width="9"/><path class="t23-curtain" d="M532 46H600Q620 223 563 375H523Z" fill="#773346" stroke="#b79562" stroke-width="6"/><path class="t23-curtain" d="M832 46H899V376H861Q808 237 832 46Z" fill="#773346" stroke="#b79562" stroke-width="6"/></g>`;
+b+=win;
+if(n===0||n===9){b+=fireplace+`<g transform="translate(322 35)"><path d="M0 0H188V400H0Z" fill="#382c27" stroke="#967047" stroke-width="12"/>${[25,125,225,325].map((y,row)=>`<path d="M0 ${y+68}H188" stroke="#a17b51" stroke-width="9"/>${Array.from({length:8},(_,i)=>`<rect x="${i*22+5}" y="${y+4+(i%3)*7}" width="17" height="${60-(i%3)*7}" rx="2" fill="${['#75404a','#597065','#99754e','#61667a'][(i+row)%4]}"/><path d="M${i*22+9} ${y+16}h9M${i*22+9} ${y+50}h9" stroke="#c3a46f" stroke-width="2"/>`).join('')}`).join('')}</g>`+tree+chandelier(500,100,.7)+`<path d="M476 468Q460 371 520 369H618Q678 372 658 468V573H476Z" fill="#823d4b" stroke="#c8a776" stroke-width="7"/><path d="M400 563H825L850 600H375Z" fill="#76503a" stroke="#c6a267" stroke-width="5"/><path d="M411 597L398 680M806 597L819 680" stroke="#c4a163" stroke-width="17"/>`;}
+if(n===4||n===5){b+=fireplace+`<path d="M344 475Q326 376 400 373H719Q790 376 773 475V572H344Z" fill="#8d5360" stroke="#be9290" stroke-width="7"/><path d="M330 459Q292 433 297 487V573H369V476M745 476Q810 422 821 476V573H745" fill="#763e4d" stroke="#c49a93" stroke-width="6"/><path d="M643 487L730 480L766 572H663Z" fill="#c9b5a0"/>`;
+if(n===4)b+=`<g transform="translate(670 512) scale(.65)">${Mini22Art.cocoa({base:0,toppings:[0]}).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`;else b+=`<g class="t23-clouds" fill="#536473" opacity=".8"><ellipse cx="670" cy="129" rx="73" ry="28"/><ellipse cx="785" cy="152" rx="68" ry="29"/></g><g class="t23-rain" stroke="#afc1cb" stroke-width="2">${Array.from({length:24},(_,i)=>`<path d="M${580+i*11} ${130+i%5*35}l-9 35"/>`).join('')}</g>`;}
+if(n===8){b+=tree+chandelier(295,83,1.2)+chandelier(727,58,.65)+`<ellipse cx="477" cy="582" rx="330" ry="72" fill="#b29164" opacity=".35"/><path d="M40 435H400" stroke="#d4b47d" stroke-width="9"/>${[55,385].map(x=>`<path d="M${x} 435V270" stroke="#d7bc84" stroke-width="6"/><ellipse class="t23-flame" cx="${x}" cy="260" rx="7" ry="14" fill="#ffe1a3"/>`).join('')}<g transform="translate(60 480) scale(.8)">${rose}</g>`;}
+}
+b+=`<ellipse cx="460" cy="480" rx="490" ry="290" fill="url(#${id}glow)"/>`;if(n!==5)b+=`<g class="t23-snow" fill="#fff5db" opacity=".65">${Array.from({length:15},(_,i)=>`<circle cx="${(i*137+34)%970}" cy="${(i*83+19)%440}" r="${i%3+1}"/>`).join('')}</g>`;
+return svg(b);}
+const emblem=svg(`<g transform="translate(50 13) scale(1.3)">${crown}</g><g transform="translate(32 145) scale(.8)">${rose}</g><g transform="translate(108 154) scale(.65)">${heart}</g>`,'0 0 230 260');
+function wish(n){const shapes=[`<path d="M15 47L91 12L57 91L44 62Z" fill="#c9b17d"/><path d="M44 62L91 12" stroke="#79583e" stroke-width="3"/>`,`<path d="M14 48L51 13L88 48V91H14Z" fill="#bd8d69"/><path d="M8 48L51 9L94 48" stroke="#e1c98c" stroke-width="7"/><path d="M43 91V65H62V91" fill="#714a3a"/>`,`<path d="M24 49L16 17L41 31Q59 25 68 33L87 18L81 53Q94 91 52 93Q12 91 24 49" fill="#bca58b"/><path d="M32 63h8m21 0h8M47 75l5 4l5-4" stroke="#57423e" stroke-width="5"/>`,heart,`<path d="M50 5L8 83H92Z" fill="#456c54"/><path d="M50 83V97" stroke="#a77f46" stroke-width="9"/><path d="M26 50Q50 70 76 50" stroke="#dfbd71" stroke-width="4" fill="none"/>`,`<path d="M7 92L38 24L61 65L76 38L96 92Z" fill="#7f9b9e"/><path d="M38 24L25 52L38 48L49 51Z" fill="#f3eadc"/>`,`<rect x="10" y="20" width="80" height="58" rx="8" fill="#594952" stroke="#bc9d67" stroke-width="6"/><path d="M44 35L65 49L44 63Z" fill="#e7c787"/><path d="M50 80V94M27 94H73" stroke="#bc9d67" stroke-width="5"/>`,`<path d="M8 23Q30 13 50 24Q70 13 92 23V89Q71 77 50 89Q29 77 8 89Z" fill="#f0dfb8" stroke="#a97949" stroke-width="4"/><path d="M50 25V88" stroke="#c4a46d" stroke-width="3"/>`];return svg(shapes[n],'0 0 100 105');}
+window.Tale23Art={svg,crown:svg(crown,'0 0 100 85'),heart:svg(heart,'0 0 100 100'),rose:svg(rose,'0 0 110 125'),emblem,person,scene,wish,envelope:Mini22Art.envelope};
+})();
+
+(()=>{'use strict';
+const C=Tale23Core,A=Tale23Art,KEY='christmas-time-live-tale23-v1';
+const d=document.createElement('dialog');d.id='tale23';d.setAttribute('aria-label','Das Märchen unserer Liebe');
+d.innerHTML=`<div class="t23-shell"><header class="t23-bar"><span>23. Dezember · Nur für dich</span><button class="t23-exit" aria-label="Zurück zum Adventskalender">Schließen</button></header><section class="t23-library"><div class="t23-library-art">${A.scene(0)}</div><div class="t23-library-title"><p>Ein Märchen, das gerade erst beginnt.</p><h2>Das Märchen unserer Liebe</h2></div><button class="t23-cover" aria-label="Märchenbuch öffnen"><span class="t23-cover-ornament">${A.crown}</span><strong>Das Märchen<br>unserer Liebe</strong><span>Die Geschichte eines unglaublich bescheidenen Prinzen und seiner wunderschönen Polonesischen Prinzessin</span><i>${A.heart}</i><small>Geschrieben von deinem super tollen Noah.</small></button><button class="t23-resume" hidden>Am Lesezeichen weiterlesen</button><p class="t23-hint">Tippe auf das Buch. Nimm dir alle Zeit der Welt.</p></section><section class="t23-reader" hidden><nav class="t23-tools" aria-label="Buchwerkzeuge"><button class="t23-toc">Inhaltsverzeichnis</button><button class="t23-replay">Szene erneut abspielen</button><button class="t23-bookclose">Buch schließen</button><button class="t23-sound" aria-pressed="false">Sound aus</button></nav><div class="t23-spread"><section class="t23-visual"><div class="t23-picture"><div class="t23-bg"></div><div class="t23-pair"><div class="t23-prince"></div><div class="t23-princess"></div><div class="t23-held"></div></div><div class="t23-servant" aria-hidden="true"></div><div class="t23-emblem"></div><div class="t23-hotspots"></div><div class="t23-wish-art"></div><div class="t23-bigheart">${A.heart}</div></div><p class="t23-caption" role="status" aria-live="polite"></p><div class="t23-interactions"></div><div class="t23-duel-award" hidden><strong>Offiziell talentierter als Prinz Noah</strong><p>Ausgestellt von einem Prinzen, der selbstverständlich nur aus Liebe verloren hat.</p></div></section><article class="t23-page"><div class="t23-label"></div><h2 class="t23-title" tabindex="-1"></h2><div class="t23-prose"></div><div class="t23-ending"></div></article></div><nav class="t23-pages" aria-label="Buchseiten"><button class="t23-prev">Zurückblättern</button><span class="t23-page-name"></span><button class="t23-next">Weiterblättern</button></nav></section><p class="t23-error" role="alert"></p></div><section class="t23-overlay" hidden><article class="t23-paper" role="dialog" aria-modal="true" aria-label="Buchbeilage"><button class="t23-paper-close" aria-label="Beilage schließen">Schließen</button><div class="t23-paper-content"></div></article></section>`;
+document.body.append(d);const $=q=>d.querySelector(q);let state=C.initial(),origin,chapter=-1,epoch=0,sceneEpoch=0,round=0,ready=false,playing=false,returnFocus,ctx,musicTimer,focusedMusic=false,actionTimer;const timers=new Set(),nodes=new Set(),urls=new Set();
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const enabled=()=>document.querySelector('#sound')?.getAttribute('aria-pressed')==='true';
+function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);if(d.open)fn();},ms);timers.add(id);return id;}
+function read(){const raw=localStorage.getItem(KEY);return C.validate(raw?JSON.parse(raw):C.initial());}
+async function save(a){const work=()=>{const next=C.reduce(read(),a);localStorage.setItem(KEY,JSON.stringify(next));return next;};const result=navigator.locks?await navigator.locks.request(KEY,work):work();state=result;return result;}
+function error(e){$('.t23-error').textContent=e.message||'Dein Lesezeichen konnte gerade nicht gespeichert werden.';}
+function soundLabel(){const b=$('.t23-sound');b.textContent=enabled()?'Sound an':'Sound aus';b.setAttribute('aria-pressed',String(enabled()));}
+function stopSound(){clearTimeout(musicTimer);for(const n of nodes){try{n.stop();}catch{}}nodes.clear();if(focusedMusic){focusedMusic=false;window.ChristmasMusic19?.focus(false);}}
+function tone(f,delay=0,duration=.3,volume=.018){if(!d.open||!enabled()||document.hidden)return;try{ctx??=new(window.AudioContext||window.webkitAudioContext)();void ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g).connect(ctx.destination);nodes.add(o);o.onended=()=>{nodes.delete(o);o.disconnect();g.disconnect();};o.start(t);o.stop(t+duration+.02);}catch{}}
+function rustle(){if(!enabled()||!d.open||document.hidden)return;try{ctx??=new(window.AudioContext||window.webkitAudioContext)();void ctx.resume();const b=ctx.createBuffer(1,ctx.sampleRate*.28,ctx.sampleRate),data=b.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/data.length)*.13;const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();filter.type='lowpass';filter.frequency.value=1700;gain.gain.value=.08;source.buffer=b;source.connect(filter).connect(gain).connect(ctx.destination);nodes.add(source);source.onended=()=>{nodes.delete(source);source.disconnect();filter.disconnect();gain.disconnect();};source.start();}catch{}}
+function chime(){[392,494,587].forEach((f,i)=>tone(f,i*.13,.5));}
+function danceMusic(){stopSound();if(!enabled()||document.hidden)return;focusedMusic=true;window.ChristmasMusic19?.focus(true);const current=sceneEpoch;const loop=()=>{if(current!==sceneEpoch||chapter!==8||!d.open||!enabled()||document.hidden)return;[262,330,392,330,294,349,440,349,330,392,494,392].forEach((f,i)=>tone(f,i*.7,1.3,.014));musicTimer=later(loop,8400);};loop();}
+function clearScene(){sceneEpoch++;playing=false;ready=false;round=0;clearTimeout(actionTimer);stopSound();for(const t of timers)clearTimeout(t);timers.clear();$('.t23-pair').removeAttribute('data-action');$('.t23-picture').removeAttribute('data-action');$('.t23-held').replaceChildren();$('.t23-bigheart').classList.remove('revealed');}
+function say(value){$('.t23-caption').textContent=value;}
+function action(name,ms=3800){clearTimeout(actionTimer);$('.t23-pair').dataset.action=name;$('.t23-picture').dataset.action=name;const current=sceneEpoch;if(ms)actionTimer=later(()=>{if(current!==sceneEpoch)return;$('.t23-pair').removeAttribute('data-action');$('.t23-picture').removeAttribute('data-action');$('.t23-held').replaceChildren();},reduced()?Math.min(ms,600):ms);}
+function btn(label,fn,parent,cls=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.onclick=fn;parent.append(b);return b;}
+function prose(parent,value){value.split('\n\n').forEach(t=>{const p=document.createElement('p');p.textContent=t;parent.append(p);});}
+function embellish(){const n=chapter,pair=$('.t23-pair');pair.innerHTML=`<div class="t23-prince">${A.person(false,n===5)}</div><div class="t23-princess">${A.person(true,n===5)}</div><div class="t23-held"></div>`;$('.t23-emblem').innerHTML=n===9?A.emblem+A.heart:A.emblem;$('.t23-servant').innerHTML=A.person(false).replaceAll('#763346','#6b6b68');$('.t23-picture').dataset.chapter=n;$('.t23-bg').innerHTML=A.scene(n);$('.t23-hotspots').replaceChildren();$('.t23-wish-art').replaceChildren();$('.t23-interactions').replaceChildren();$('.t23-duel-award').hidden=!(n===6&&state.duel);say('Alle kleinen Interaktionen sind freiwillig. Du kannst jederzeit weiterblättern.');
+if(n===0||n===9)say('Für dich geschrieben. Von Herzen.');
+if(n===1){const b=btn('Die Krone zurechtrücken',()=>{action('crown');say(C.quotes.crown);tone(330);},$('.t23-hotspots'),'t23-crown-hit');b.innerHTML=A.crown;b.setAttribute('aria-label','Krone des Prinzen antippen');btn('Die Krone des Prinzen antippen',()=>b.click(),$('.t23-interactions'));}
+if(n===2){for(let i=0;i<3;i++){const b=btn('Rote Rose '+(i+1),()=>{action('rose',4800);$('.t23-held').innerHTML=A.rose;say(C.quotes.rose);chime();},$('.t23-hotspots'),'t23-rose-hit');b.innerHTML=A.rose;b.style.left=(12+i*32)+'%';b.setAttribute('aria-label','Rote Rose '+(i+1)+' auswählen');}say('Welche Rose darf Noah seiner Prinzessin schenken?');}
+if(n===3){for(let i=0;i<3;i++){const b=btn('Goldenes Herz '+(i+1),async()=>{try{await save({type:'heart',value:i});b.classList.add('found');b.setAttribute('aria-pressed','true');if(state.hearts.length===3){$('.t23-bigheart').classList.add('revealed');say(C.quotes.hearts);action('hearts');chime();}else say('Ein kleines Stück seines Herzens hast du gefunden.');}catch(e){error(e);}},$('.t23-hotspots'),'t23-heart-hit');b.innerHTML=A.heart;b.style.left=[14,73,43][i]+'%';b.style.top=[31,48,69][i]+'%';b.setAttribute('aria-label','Goldenes Herz '+(i+1)+' entdecken');b.setAttribute('aria-pressed',String(state.hearts.includes(i)));if(state.hearts.includes(i))b.classList.add('found');}if(state.hearts.length===3){$('.t23-bigheart').classList.add('revealed');say(C.quotes.hearts);}}
+if(n===4){['Kuscheln','Heiße Schokolade trinken','Gemeinsam lachen','Eine lange Umarmung'].forEach((v,i)=>btn(v,()=>{action(['cuddle','drink','laugh','hug'][i]);if(i===1)$('.t23-held').innerHTML=Mini22Art.cocoa({base:0,toppings:[0]});say(['Ein gemütlicher Moment, nur für die beiden.','Eine Tasse Wärme und ganz viel Nähe.','Manche Kleinigkeiten machen die schönsten Erinnerungen.','Manchmal sagt eine Umarmung mehr als tausend Worte.'][i]);rustle();},$('.t23-interactions')));}
+if(n===5){['Eine Umarmung','Einfach gemeinsam dasitzen','Ein paar liebe Worte'].forEach((v,i)=>btn(v,()=>{action(['hug','sit','kind'][i],i===1?0:4500);say(i===2?C.quotes.kind:i===1?'Ganz ruhig. Er bleibt einfach bei ihr.':'Sie muss nichts erklären. Er ist für sie da.');rustle();},$('.t23-interactions')));action('sit',0);}
+if(n===6){btn('Das königliche Duell beginnen',startDuel,$('.t23-interactions'),'t23-primary');btn('Duell überspringen',()=>go(7),$('.t23-interactions'));}
+if(n===7){say('Wenn du magst: Wähle bis zu drei Wünsche. Du kannst sie jederzeit austauschen.');C.wishes.forEach((v,i)=>{const b=btn(v,async()=>{try{await save({type:'wish',value:i});b.setAttribute('aria-pressed',String(state.wishes.includes(i)));$('.t23-error').textContent='';wishArt();chime();}catch(e){error(e);}},$('.t23-interactions'),'t23-wish');b.setAttribute('aria-pressed',String(state.wishes.includes(i)));});wishArt();}
+if(n===8){say(C.quotes.dance);btn('Sehr gerne, mein super toller Prinz.',()=>{action('dance',0);danceMusic();say('Ein kleiner Tanz. Ein ganz besonderer Moment.');},$('.t23-interactions'),'t23-primary');}
+}
+function wishArt(){const box=$('.t23-wish-art');box.replaceChildren();state.wishes.forEach((w,i)=>{const item=document.createElement('span');item.innerHTML=A.wish(w);item.title=C.wishes[w];item.style.setProperty('--pos',i);box.append(item);});}
+function startDuel(){clearScene();playing=true;round=0;$('.t23-duel-award').hidden=true;$('.t23-hotspots').replaceChildren();$('.t23-interactions').replaceChildren();btn('Duell überspringen',()=>go(7),$('.t23-interactions'));nextRound();}
+function nextRound(){ready=false;const current=sceneEpoch;const box=$('.t23-hotspots');box.replaceChildren();say(['Runde 1: Noah ist natürlich vollkommen bereit.','Runde 2: Noah richtet nur ganz kurz seine Krone.','Runde 3: Noah schaut sicherheitshalber noch einmal zum Publikum.'][round]);action(['early','crown','distracted'][round],0);const crown=document.createElement('span');crown.className='t23-game-crown';crown.innerHTML=A.crown;box.append(crown);later(()=>{if(current!==sceneEpoch||!playing)return;ready=true;const b=btn('Herz antippen',async()=>{if(!ready||!playing)return;ready=false;b.disabled=true;chime();round++;if(round===3){playing=false;try{await save({type:'duel'});}catch(e){error(e);}box.replaceChildren();action('bow',4200);say(C.quotes.duel);$('.t23-duel-award').hidden=false;$('.t23-interactions').replaceChildren();btn('Noch einmal spielen',startDuel,$('.t23-interactions'),'t23-primary');btn('Weiter zum nächsten Kapitel',()=>go(7),$('.t23-interactions'));}else{say('Die Prinzessin hat das Herz erwischt. Noah war kurz abgelenkt.');later(nextRound,700);}},box,'t23-game-heart');b.innerHTML=A.heart+'<span>Herz antippen</span>';b.setAttribute('aria-label','Herz antippen');},850+Math.random()*650);}
+async function go(n,flip=true){if(n<0||n>9)return;const ticket=++epoch;clearScene();try{await save({type:'page',value:n});}catch(e){error(e);return;}if(ticket!==epoch||!d.open)return;chapter=n;$('.t23-library').hidden=true;$('.t23-reader').hidden=false;$('.t23-label').textContent=n===0?'Prolog':n===9?'Epilog':'Kapitel '+n;$('.t23-title').textContent=C.titles[n];$('.t23-prose').replaceChildren();prose($('.t23-prose'),C.pages[n]);$('.t23-ending').replaceChildren();$('.t23-prev').disabled=n===0;$('.t23-next').hidden=n===9;$('.t23-next').textContent=n===0?'Es war einmal ...':'Weiterblättern';$('.t23-page-name').textContent=n===0?'Prolog':n===9?'Epilog':'Kapitel '+n;embellish();if(n===9){const e=$('.t23-ending');const p=document.createElement('p');p.className='t23-continues';p.textContent='Fortsetzung folgt ...';e.append(p);const b=btn('Liebesbrief öffnen',()=>paper('letter'),e,'t23-letter-button');b.innerHTML=A.envelope+'<span>Ein Brief von deinem Noah</span>';b.setAttribute('aria-label','Liebesbrief öffnen');btn('Königliche Ernennungsurkunde ansehen',()=>paper('certificate'),e,'t23-primary');}soundLabel();if(flip&&!reduced()){const spread=$('.t23-spread');spread.getAnimations().forEach(a=>a.cancel());spread.animate([{opacity:.3,transform:'perspective(1400px) rotateY(-12deg)'},{opacity:1,transform:'perspective(1400px) rotateY(0deg)'}],{duration:850,easing:'cubic-bezier(.2,.7,.2,1)'});}rustle();$('.t23-reader').scrollIntoView({block:'start',behavior:'instant'});$('.t23-title').focus({preventScroll:true});}
+function cover(){epoch++;clearScene();chapter=-1;$('.t23-reader').hidden=true;$('.t23-library').hidden=false;$('.t23-resume').hidden=!state.opened;$('.t23-resume').textContent='Am Lesezeichen weiterlesen: '+(state.page===0?'Prolog':state.page===9?'Epilog':'Kapitel '+state.page);$('.t23-cover').focus({preventScroll:true});}
+function closePaper(){ $('.t23-overlay').hidden=true;returnFocus?.focus({preventScroll:true});}
+function paper(kind){stopSound();returnFocus=document.activeElement;$('.t23-overlay').hidden=false;const c=$('.t23-paper-content');c.replaceChildren();const h=document.createElement('h2');h.textContent=kind==='toc'?'Inhaltsverzeichnis':kind==='certificate'?'Die offizielle königliche Ernennungsurkunde':'Ein Brief von deinem Prinzen';c.append(h);if(kind==='toc'){C.titles.forEach((title,i)=>btn((i===0?'Prolog':i===9?'Epilog':'Kapitel '+i)+' · '+title+(state.read.includes(i)?' · gelesen':''),()=>{closePaper();void go(i);},c,'t23-toc-entry'));if(state.epilog){btn('Persönlicher Liebesbrief',()=>paper('letter'),c);btn('Königliche Ernennungsurkunde',()=>paper('certificate'),c);}}else if(kind==='letter'){prose(c,C.letter);void save({type:'letter'}).catch(error);}else if(kind==='certificate'){const deco=document.createElement('div');deco.className='t23-certificate-emblem';deco.innerHTML=A.emblem;c.prepend(deco);const p=document.createElement('div');p.className='t23-certificate-text';prose(p,C.certificate.split('\n\n').slice(1).join('\n\n'));c.append(p);btn('Urkunde als PNG speichern',exportCertificate,c,'t23-primary');chime();}btn('Zurück zum Märchen',closePaper,c);$('.t23-paper-close').focus({preventScroll:true});if(!reduced())$('.t23-paper').animate([{opacity:0,transform:'translateY(25px) rotateX(-15deg)'},{opacity:1,transform:'none'}],{duration:700,easing:'ease-out'});rustle();}
+async function exportCertificate(){const c=document.createElement('canvas');c.width=1600;c.height=2200;const g=c.getContext('2d');if(!g){error(Error('Dein Browser kann gerade keine PNG-Datei erstellen.'));return;}g.fillStyle='#f6ead1';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#a47b3d';g.lineWidth=7;g.strokeRect(70,70,1460,2060);g.lineWidth=2;g.strokeRect(92,92,1416,2016);g.strokeRect(110,110,1380,1980);for(const [x,y] of [[145,145],[1455,145],[145,2055],[1455,2055]]){g.beginPath();g.arc(x,y,27,0,Math.PI*2);g.stroke();}const stamp=new Image();await new Promise(resolve=>{const timeout=setTimeout(resolve,2000);stamp.onload=stamp.onerror=()=>{clearTimeout(timeout);resolve();};stamp.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(A.emblem.replace('<svg ','<svg width="280" height="315" '));});if(stamp.complete&&stamp.naturalWidth)g.drawImage(stamp,660,135,280,315);g.textAlign='center';g.fillStyle='#6b293a';g.font='bold 54px Georgia';g.fillText('Die offizielle königliche',800,510);g.fillText('Ernennungsurkunde',800,575);let y=670;g.textAlign='left';g.fillStyle='#4a352c';g.font='34px Georgia';for(const paragraph of C.certificate.split('\n\n').slice(1)){for(const section of paragraph.split('\n')){let line='';for(const word of section.split(' ')){const candidate=line?line+' '+word:word;if(g.measureText(candidate).width>1190&&line){g.fillText(line,205,y);y+=49;line=word;}else line=candidate;}if(line){g.fillText(line,205,y);y+=49;}}y+=26;}g.beginPath();g.arc(800,1940,63,0,Math.PI*2);g.fillStyle='#8c3448';g.fill();g.strokeStyle='#b87375';g.lineWidth=4;g.stroke();g.fillStyle='#f1c99b';g.font='50px Georgia';g.textAlign='center';g.fillText('♡',800,1957);c.toBlob(blob=>{if(!blob){error(Error('Die PNG-Datei konnte nicht erstellt werden.'));return;}const url=URL.createObjectURL(blob);urls.add(url);const a=document.createElement('a');a.href=url;a.download='Koenigliche-Ernennungsurkunde.png';a.textContent='PNG-Datei herunterladen';a.className='t23-png-link t23-primary';const host=$('.t23-paper-content');host.querySelector('.t23-png-preview')?.remove();const preview=document.createElement('div');preview.className='t23-png-preview';const image=document.createElement('img');image.src=url;image.alt='Deine königliche Ernennungsurkunde als PNG';image.style.cssText='display:block;width:100%;height:auto;margin:20px auto';preview.append(image,a);host.append(preview);a.click();},'image/png');}
+$('.t23-cover').onclick=()=>go(0);$('.t23-resume').onclick=()=>go(state.page);$('.t23-prev').onclick=()=>go(chapter-1);$('.t23-next').onclick=()=>go(chapter+1);$('.t23-bookclose').onclick=cover;$('.t23-toc').onclick=()=>paper('toc');$('.t23-replay').onclick=()=>{clearScene();embellish();if(!reduced())$('.t23-picture').animate([{opacity:.1},{opacity:1}],{duration:700});};$('.t23-paper-close').onclick=closePaper;$('.t23-exit').onclick=()=>d.close();$('.t23-sound').onclick=async()=>{await window.ChristmasMusic19?.set(!enabled());soundLabel();};d.addEventListener('cancel',e=>{if(!$('.t23-overlay').hidden){e.preventDefault();closePaper();}});d.addEventListener('keydown',e=>{if(e.key!=='Tab'||$('.t23-overlay').hidden)return;const bs=[...$('.t23-overlay').querySelectorAll('button')];if(e.shiftKey&&document.activeElement===bs[0]){e.preventDefault();bs.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===bs.at(-1)){e.preventDefault();bs[0].focus();}});d.addEventListener('close',()=>{epoch++;clearScene();d.getAnimations({subtree:true}).forEach(a=>a.cancel());if(ctx){void ctx.close().catch(()=>{});ctx=null;}for(const u of urls)URL.revokeObjectURL(u);urls.clear();origin?.focus({preventScroll:true});});const toggle=document.querySelector('#sound');if(toggle)new MutationObserver(()=>{soundLabel();if(!enabled())stopSound();else if(d.open&&chapter===8&&$('.t23-pair').dataset.action==='dance'&&$('.t23-overlay').hidden)danceMusic();}).observe(toggle,{attributes:true,attributeFilter:['aria-pressed']});document.addEventListener('visibilitychange',()=>{d.classList.toggle('t23-paused',document.hidden);if(document.hidden)stopSound();else if(d.open&&chapter===8&&$('.t23-pair').dataset.action==='dance'&&$('.t23-overlay').hidden)danceMusic();});
+window.ChristmasTale23={show(button){if(d.open)return;origin=button;$('.t23-error').textContent='';$('.t23-overlay').hidden=true;d.showModal();try{state=read();cover();}catch(e){error(e);}if(!reduced())d.animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1)'}],{duration:950,easing:'ease-out'});}};
 })();
 
 </script></body></html>

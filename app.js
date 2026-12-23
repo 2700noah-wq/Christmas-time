@@ -102,6 +102,7 @@ $('#advent-doors').addEventListener('click',async event=>{
   finally{adventClickBusy=false;}
   if(!saved){$('#advent-status').textContent='Das Türchen konnte nicht gespeichert werden. Bitte prüfe die Website-Daten-Einstellungen.';return;}
   adventOpened.add(day);refreshAdventDoors();
+  if(day===23){ChristmasTale23.show(button);return;}
   if(day===22){ChristmasMini22.show(button);return;}
   if(day===21){ChristmasPenguin21.show(button);return;}
   if(day===20){ChristmasNoahMachine.show(button);return;}
