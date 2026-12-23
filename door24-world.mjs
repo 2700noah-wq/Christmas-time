@@ -24,15 +24,26 @@ export function createWorld(host, onLost) {
   const geometry = {
     square:new T.BoxGeometry(1,1,1), round:new T.SphereGeometry(.5,14,10),
     post:new T.CylinderGeometry(.5,.5,1,10), fir:new T.ConeGeometry(.5,1,10),
-    roof:new T.CylinderGeometry(1,1,1,3)
+    bough:new T.OctahedronGeometry(.5,0)
   };
-  geometry.roof.rotateY(Math.PI/2);
-  geometry.roof.rotateX(Math.PI/2);
+  const sky=new T.Mesh(new T.SphereGeometry(130,24,16),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 direction;
+      void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 direction;
+      void main(){
+        float height=max(0.,normalize(direction).y);
+        vec3 horizon=vec3(.22,.29,.39);
+        vec3 zenith=vec3(.031,.055,.116);
+        gl_FragColor=vec4(mix(horizon,zenith,smoothstep(0.,.61,height)),1.);
+      }`
+  }));
+  sky.renderOrder=-2;scene.add(sky);
   function texture(kind) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
     const c = canvas.getContext('2d');
-    const stone = kind==='stone', wood = kind==='wood';
+    const stone = kind==='stone', wood = kind==='wood', paved=kind==='path';
     c.fillStyle = stone?'#737982':wood?'#9c7d67':'#e5e9f1';
     c.fillRect(0,0,256,256);
     if(stone) for(let y=0;y<256;y+=16) for(let x=-32;x<256;x+=32){
@@ -40,6 +51,12 @@ export function createWorld(host, onLost) {
       c.fillStyle=`rgb(${v},${v-2},${v-5})`;
       c.beginPath();c.roundRect(left+1,y+1,30,14,3);c.fill();
       c.fillStyle='#ffffff22';c.fillRect(left+3,y+2,25,2);
+    }
+    if(paved) for(let row=0;row<11;row++)for(let col=-1;col<9;col++){
+      const v=163+Math.floor(rnd()*53),x=col*32+row%2*16,y=row*24;
+      c.fillStyle='#80909f38';c.fillRect(x,y+20,32,4);
+      c.fillStyle=`rgba(${v},${v+9},${v+18},.6)`;
+      c.beginPath();c.roundRect(x+1,y+1,30,21,6);c.fill();
     }
     if(wood) for(let i=0;i<460;i++){
       c.strokeStyle=rnd()>.5?'#40271925':'#ffce9c33';
@@ -65,7 +82,7 @@ export function createWorld(host, onLost) {
   material('snow','#e7efff','snow'); material('roofSnow','#eef5fa');
   material('path','#c0c6d3','path'); material('stone','#aa9a89','stone');
   material('wood','#8c5838','wood'); material('beam','#5c392a','wood');
-  material('plaster','#c4a688','path'); material('tiles','#703b35','stone');
+  material('plaster','#c4a688'); material('tiles','#703b35','stone');
   material('fir','#214b3c'); material('firLight','#315b4c');
   material('red','#91374a'); material('navy','#263745');
   material('gold','#d9a14d',null,.18);material('cream','#f3e7d0');
@@ -112,10 +129,17 @@ export function createWorld(host, onLost) {
     place('fir','ice',x,h*.22-4,z,27,h,29,0,rnd()*Math.PI);
     place('fir','roofSnow',x,h*.48-3.98,z,15,h*.48,17);
   }
+  const glowPositions=[];
   function lights(x,z,y,w){
     for(let i=0;i<=12;i++){
       const t=i/12;
-      place('round',i%5===0?'rose':'light',x+(t-.5)*w,y-.24*Math.sin(t*Math.PI),z,.095,.105,.095);
+      const xx=x+(t-.5)*w,yy=y-.24*Math.sin(t*Math.PI);
+      place('round',i%5===0?'rose':'light',xx,yy,z,.095,.105,.095);
+      if(i%2)glowPositions.push([xx,yy,z]);
+      if(i){
+        const previousY=y-.24*Math.sin((i-1)/12*Math.PI);
+        box('beam',xx-w/24,(previousY+yy)/2,z,Math.hypot(w/12,yy-previousY),.025,.022,0,0,Math.atan2(yy-previousY,w/12));
+      }
     }
   }
   function tree(x,z,s=1,festive=false){
@@ -123,10 +147,18 @@ export function createWorld(host, onLost) {
     for(let k=0;k<6;k++){
       const y=(1.34+k*.53)*s, w=(2.65-k*.34)*s;
       place('fir',k%2?'firLight':'fir',x,y,z,w,1.63*s,w,0,k*.73);
-      place('fir','roofSnow',x,y+.27*s,z,w*.79,1.24*s,w*.79,0,k*.73);
+      place('fir','roofSnow',x,y+.3*s,z,w*.67,1.24*s,w*.67,0,k*.73);
+      for(let j=0;j<10;j++){
+        const a=j*Math.PI/5+k*1.14,scale=.84+.16*Math.sin(j*2.7+k);
+        const dx=Math.cos(a)*w*.41,dz=Math.sin(a)*w*.41;
+        place('bough',j%3?'fir':'firLight',x+dx,y-.53*s,z+dz,w*.66*scale,.30*s,w*.28,0,-a,.24);
+        if(j%3!==0)place('bough','roofSnow',x+dx*.92,y-.40*s,z+dz*.92,w*.43*scale,.17*s,w*.22,0,-a,.28);
+      }
       if(festive)for(let i=0;i<10;i++){
         const angle=i*2*Math.PI/10+k;
-        place('round',i%3?'light':'rose',x+Math.sin(angle)*w*.45,y-.52*s,z+Math.cos(angle)*w*.45,.14,.15,.14);
+        const xx=x+Math.sin(angle)*w*.51,yy=y-.52*s,zz=z+Math.cos(angle)*w*.51;
+        place('round',i%3?'light':'rose',xx,yy,zz,.14,.15,.14);
+        if(i%3)glowPositions.push([xx,yy,zz]);
       }
     }
     if(festive)place('round','light',x,4.96*s,z,.28,.46,.28);
@@ -136,7 +168,7 @@ export function createWorld(host, onLost) {
     place('post','beam',x,1.12,z,.13,2.24,.13);
     box('beam',x,2.28,z,.37,.09,.37);box('light',x,2.46,z,.23,.31,.23);
     place('fir','beam',x,2.7,z,.49,.21,.49);
-    box('beam',x,.09,z,.35,.18,.35);
+    box('beam',x,.09,z,.35,.18,.35);glowPositions.push([x,2.44,z]);
   }
   function label(value,x,y,z,width=3) {
     const c=document.createElement('canvas');c.width=512;c.height=100;
@@ -159,7 +191,18 @@ export function createWorld(host, onLost) {
     const front=z+3,back=z-3;
     wall('stone',x,1.55,back,7,3.1,.24);
     for(const side of [-1,1]){
-      wall('plaster',x+side*3.5,1.55,z,.25,3.1,6);
+      const sx=x+side*3.5,wallX=sx+side*.19;
+      wall('plaster',sx,1.55,z,.25,3.1,6);
+      box('stone',wallX,.28,z,.18,.56,6.2);
+      for(const row of [.59,2.91])box('beam',wallX,row,z,.12,.17,6.1);
+      for(const offset of [-2.68,-.34,2.66])box('beam',wallX,1.7,z+offset,.12,2.25,.12);
+      for(const offset of [-1.34,1.38]){
+        box('wood',wallX,1.67,z+offset,.155,1.21,1.12);
+        box('light',wallX+side*.09,1.67,z+offset,.03,.91,.85);
+        box('beam',wallX+side*.12,1.67,z+offset,.04,.96,.057);
+        box('beam',wallX+side*.12,1.67,z+offset,.04,.06,.91);
+        box('roofSnow',wallX+side*.15,1.06,z+offset,.36,.10,1.22);
+      }
       if(walk)wall('plaster',x+side*2.35,1.55,front,2.3,3.1,.24);
       box('beam',x+side*3.3,1.65,front+.16,.17,3.3,.14);
       box('beam',x+side*2.34,2.15,front+.16,.16,2.04,.13,0,0,side*.77);
@@ -251,8 +294,25 @@ export function createWorld(host, onLost) {
   box('gold',bx,by,bz+.28,.62,.06,.026);
   box('red',0,0,.25,.84,.105,.59,0,0,0,lid);
   box('gold',0,.066,.25,.12,.045,.6,0,0,0,lid);
-  for(let i=0;i<3;i++)place('post','gold',bx+(i-1)*.21,by+.055,bz+.3,.15,.045,.15,Math.PI/2);
-  place('round','light',bx,by+.08,bz,.17,.13,.17);
+  const dialMaterials=['♥','★','♛','❄','◆'].map(symbol=>{
+    const art=document.createElement('canvas');art.width=art.height=96;
+    const c=art.getContext('2d');const fill=c.createRadialGradient(35,30,3,48,48,47);
+    fill.addColorStop(0,'#e5bf7d');fill.addColorStop(1,'#886035');
+    c.beginPath();c.arc(48,48,46,0,Math.PI*2);c.fillStyle=fill;c.fill();
+    c.font='55px Georgia';c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle='#452730';c.fillText(symbol,48,52);
+    const map=new T.CanvasTexture(art);map.colorSpace=T.SRGBColorSpace;
+    return new T.MeshBasicMaterial({map,transparent:true});
+  });
+  const dialGeo=new T.PlaneGeometry(.17,.17);
+  const dials=Array.from({length:3},(_,i)=>{
+    place('post','gold',bx+(i-1)*.21,by+.075,bz+.29,.18,.06,.18,Math.PI/2);
+    const dial=new T.Mesh(dialGeo,dialMaterials[0]);
+    dial.position.set(bx+(i-1)*.21,by+.075,bz+.323);scene.add(dial);return dial;
+  });
+  place('post','fir',bx,by+.145,bz,.027,.24,.027,0,0,.4);
+  for(let i=0;i<6;i++)place('round','gold',bx+Math.cos(i)*.055,by+.26,bz+Math.sin(i)*.055,.083,.086,.084);
+
   for(let i=0;i<70;i++){
     const z=-32-rnd()*52,x=(3.6+rnd()*17)*(i%2?-1:1);
     if(z>-53||z<-61)tree(x,z,.75+rnd()*.8);
@@ -301,6 +361,10 @@ export function createWorld(host, onLost) {
   place('round','face',0,1.68,.014,.235,.31,.23,0,0,0,actor);
   place('round','navy',0,1.79,-.014,.29,.18,.28,0,0,0,actor);
   place('post','red',0,1.49,0,.28,.12,.29,0,0,0,actor);
+  for(const yy of [1.01,1.13,1.25])place('round','gold',.015,yy,.144,.03,.03,.022,0,0,0,actor);
+  box('beam',-.15,1.24,.137,.025,.31,.024,0,0,.24,actor);
+  box('beam',.15,1.24,.137,.025,.31,.024,0,0,-.24,actor);
+
   box('red',.08,1.32,.15,.10,.34,.04,0,0,.13,actor);
   const arms=[],legs=[];
   for(const s of [-1,1]){
@@ -345,6 +409,15 @@ export function createWorld(host, onLost) {
   stars.cloud.material.fog=false;stars.update();
   const moon=place('round','light',-42,31,-115,4.7,4.7,4.7,0,0,0,scene);
   moon.material=new T.MeshBasicMaterial({color:'#fff4d6',fog:false});
+  const halos=points(glowPositions.length,'#ffd397',.57);
+  const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=64;
+  const haloContext=haloCanvas.getContext('2d');
+  const haloGradient=haloContext.createRadialGradient(32,32,0,32,32,31);
+  haloGradient.addColorStop(0,'#fff');haloGradient.addColorStop(.24,'#ffffff81');haloGradient.addColorStop(1,'#ffffff00');
+  haloContext.fillStyle=haloGradient;haloContext.fillRect(0,0,64,64);
+  halos.cloud.material.map=new T.CanvasTexture(haloCanvas);
+  halos.cloud.material.blending=T.AdditiveBlending;halos.cloud.material.opacity=.48;
+  glowPositions.forEach((v,i)=>halos.array.set(v,i*3));halos.update();
   const snow=points(380,'#ffffff',.047);
   const snowSeeds=Array.from({length:380},()=>[rnd()*29,rnd()*9,rnd()*29,.45+rnd()*.75]);
   const lanterns=new T.InstancedMesh(geometry.post,mats.light,24);lanterns.frustumCulled=false;scene.add(lanterns);
@@ -353,7 +426,7 @@ export function createWorld(host, onLost) {
   const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   function setQuality(q){
     quality=q;
-    renderer.shadowMap.enabled=q===2;
+    renderer.shadowMap.enabled=q===2;halos.cloud.visible=q>0;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,[.65,1,1.5][q]));
     resize();
@@ -368,7 +441,54 @@ export function createWorld(host, onLost) {
     if(stage<5&&z<-64.65)return true;
     return collisions.some(([l,r,t,b])=>x+.24>l&&x-.24<r&&z+.24>t&&z-.24<b);
   }
+  // A reverse path search is cached for each active clue. The markers follow the
+  // same walkable grid as the player, including the bridge and building entrances.
+  const columns=77,rows=189,cell=.5;
+  const tile=(x,z)=>Math.round((z+82)/cell)*columns+Math.round((x+19)/cell);
+  const coords=id=>[(id%columns)*cell-19,Math.floor(id/columns)*cell-82];
+  let routeTarget,routeStage,route;
+  function routeTo(goal,stage){
+    const size=columns*rows;
+    const steps=new Int32Array(size).fill(-1),queue=new Int32Array(size);
+    let read=0,end=0;
+    const start=tile(goal[0],goal[2]),gx=start%columns,gz=Math.floor(start/columns);
+    for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++){
+      const x=gx+dx,z=gz+dz,id=z*columns+x;
+      if(x<0||x>=columns||z<0||z>=rows)continue;
+      const [wx,wz]=coords(id);
+      if(Math.hypot(wx-goal[0],wz-goal[2])>1.7||blocked(wx,wz,stage))continue;
+      steps[id]=id;queue[end++]=id;
+    }
+    while(read<end){
+      const id=queue[read++],col=id%columns;
+      for(const next of [col? id-1:-1,col<columns-1?id+1:-1,id-columns,id+columns]){
+        if(next<0||next>=size||steps[next]!==-1)continue;
+        if(blocked(...coords(next),stage))continue;
+        steps[next]=id;queue[end++]=next;
+      }
+    }
+    return steps;
+  }
+  function markRoute(p,goal,stage,now){
+    if(goal!==routeTarget||stage!==routeStage){
+      routeTarget=goal;routeStage=stage;route=routeTo(goal,stage);
+    }
+    let id=tile(p.x,p.z);
+    if(route[id]===-1){
+      id=[id-1,id+1,id-columns,id+columns].find(i=>route[i]>=0)??id;
+    }
+    for(const [i,dot] of trail.entries()){
+      const next=route[id];
+      dot.visible=next>=0&&next!==id;
+      if(dot.visible){
+        const [x,z]=coords(next);dot.position.set(x,.12+.04*Math.sin(now*3+i),z);
+        id=next;
+      }
+    }
+  }
+  let previousDraw=0;
   function draw(p,state,now,film,hintTarget){
+    const frameTime=Math.min(.09,Math.max(0,now-previousDraw));previousDraw=now;
     camera.position.set(p.x,1.67+p.y,p.z);
     camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
     if(quality===2){
@@ -377,8 +497,14 @@ export function createWorld(host, onLost) {
     }
     const {stage}=state;
     gate.visible=stage<5;
-    lid.rotation.x=state.boxOpen||stage>3?-1.35:0;
-    parcelLid.rotation.x=state.giftOpen?-1.25:0;
+    const blend=motion?1-Math.exp(-7*frameTime):1;
+    lid.rotation.x=T.MathUtils.lerp(lid.rotation.x,state.boxOpen||stage>3?-1.35:0,blend);
+    parcelLid.rotation.x=T.MathUtils.lerp(parcelLid.rotation.x,state.giftOpen?-1.25:0,blend);
+    dials.forEach((dial,i)=>{
+      const desired=dialMaterials[state.symbols[i]];
+      if(dial.material!==desired){dial.material=desired;dial.rotation.z=motion?-Math.PI/2:0;}
+      dial.rotation.z=T.MathUtils.lerp(dial.rotation.z,0,blend);
+    });
     for(let i=0;i<3;i++){
       balls[i].visible=stage>=2&&!state.balls.includes(i);
       balls[i].position.y=targets['ball'+i][1]+Math.sin(now*2+i)*.075;
@@ -388,13 +514,8 @@ export function createWorld(host, onLost) {
     const heart=hearts[3];
     heart.rotation.y=state.heartAt&&motion?Math.min(1,(now-state.heartAt)*2)*Math.PI*2:0;
     guide.visible=Boolean(hintTarget);
-    for(const [i,dot] of trail.entries()){
-      dot.visible=Boolean(hintTarget)&&!film;
-      if(dot.visible){
-        const t=(i+1)/12;
-        dot.position.set(T.MathUtils.lerp(p.x,hintTarget[0],t),.13+.05*Math.sin(now*3+i),T.MathUtils.lerp(p.z,hintTarget[2],t));
-      }
-    }
+    if(hintTarget&&!film)markRoute(p,hintTarget,stage,now);
+    else trail.forEach(dot=>dot.visible=false);
     if(hintTarget){guide.position.set(hintTarget[0],.08,hintTarget[2]);guide.scale.y=.25+.12*Math.sin(now*4);}
     actor.position.z=-73.5;arms[0].rotation.set(0,0,0);arms[1].rotation.set(0,0,0);
     legs.forEach(leg=>leg.rotation.x=0);
@@ -414,6 +535,10 @@ export function createWorld(host, onLost) {
       arms[0].rotation.x=-.8*hug;arms[1].rotation.x-=.8*hug;
       if(t>=10.8){handGift.visible=true;handGift.position.set(0,.83,.54);arms.forEach((a,i)=>{a.rotation.x=-1.2;a.rotation.z=(i?-1:1)*.26;});}
       camera.lookAt(0,1.48,actor.position.z);
+    }
+    if(kind==='unwrap'){
+      camera.position.set(2.42-.27*T.MathUtils.smoothstep(t,0,1.8),1.55,-71.14-.35*T.MathUtils.smoothstep(t,0,1.8));
+      camera.lookAt(2,.62,-73);
     }
     if(kind==='lanterns'||kind==='fireworks'){
       camera.position.set(kind==='lanterns'?0:.6,1.85,-76.3);
@@ -447,6 +572,7 @@ export function createWorld(host, onLost) {
       snow.array.set([wrap(x+now*.36,cx),((y-now*s)%9+9)%9,wrap(z,cz)],i*3);
     }
     snow.geo.setDrawRange(0,count);snow.update();
+    sky.position.copy(camera.position);
     renderer.render(scene,camera);
   }
   const lost=e=>{e.preventDefault();onLost();};
@@ -455,6 +581,7 @@ export function createWorld(host, onLost) {
     renderer.domElement.removeEventListener('webglcontextlost',lost);
     const resources=new Set();
     scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map);}if(o.isInstancedMesh)o.dispose();});
+    for(const material of dialMaterials){resources.add(material);resources.add(material.map);}
     Object.values(geometry).forEach(o=>resources.add(o));
     Object.values(mats).forEach(o=>{resources.add(o);if(o.map)resources.add(o.map);});
     resources.forEach(o=>o.dispose());

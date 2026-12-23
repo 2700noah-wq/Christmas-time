@@ -160,6 +160,7 @@ const subtitles = {
     'Und jetzt habe ich noch ein letztes kleines Weihnachtsgeschenk für dich.'],
   lanterns:['24 Tage.','24 kleine Überraschungen.','24 kleine Möglichkeiten, dir zu zeigen, wie unglaublich sehr ich dich liebe.',
     'Und auch wenn unser kleiner Adventskalender heute zu Ende geht, hoffe ich, dass unsere gemeinsame Geschichte noch ganz lange weitergeht.'],
+  unwrap:['Für dich, mein Engel.'],
   fireworks:['24 Türchen.','24 kleine Überraschungen.','Eine wunderschöne Freundin.',
     'Und hoffentlich noch unzählige gemeinsame Weihnachten.',
     'Frohe Weihnachten, meine wunderschöne Polonesische Prinzessin.\nIch liebe dich wirklich über alles, mein Engel.\n\nDein super toller Noah.']
@@ -330,7 +331,7 @@ async function launch(fresh){
   const request=++loadCount, session=visit;
   panel('Das Dorf wartet auf dich','Die verschneite 3D-Welt wird geladen …',[],'start');
   try{
-    engineImport??=import(new URL('door24-world.mjs?v=1',asset));
+    engineImport??=import(new URL('door24-world.mjs?v=2',asset));
     worldModule=await engineImport;
     if(session!==visit||request!==loadCount||!d.open)return;
     const needsWorld=!world;
@@ -429,7 +430,7 @@ function interact(){
   else if(id==='noah')arrived();
   else if(id==='gift'){
     if(state.giftOpen)menu();
-    else{state.giftOpen=true;state.unlocked=true;save();cut('fireworks');}
+    else{state.giftOpen=true;state.unlocked=true;save();cut('unwrap');}
   }
 }
 function help(){
@@ -472,6 +473,7 @@ function endFilm(){
   if(!state.seen.includes(kind))state.seen.push(kind);
   if(kind==='lanterns'&&!replay)state.lanternDone=true;
   save();
+  if(kind==='unwrap'){cut('fireworks');return;}
   if(replay||kind==='fireworks'){menu();return;}
   if(kind==='reunion'){cut('lanterns');return;}
   position={x:2,z:-70.8,y:0,yaw:0,pitch:-.11};
@@ -552,7 +554,7 @@ function frame(now){
   }
   if(film){
     film.time+=dt;
-    const lines=subtitles[film.kind],duration=film.kind==='reunion'?14:film.kind==='lanterns'?14:17;
+    const lines=subtitles[film.kind],duration=film.kind==='unwrap'?1.9:film.kind==='fireworks'?17:14;
     const i=Math.min(lines.length-1,Math.floor(film.time/(duration/lines.length)));
     if(i!==film.caption){
       film.caption=i;const caption=$('.d24-film p');caption.textContent=lines[i];
