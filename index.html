@@ -9,11 +9,138 @@
 <link rel="stylesheet" href="penguin.css?v=21-1">
 <link rel="stylesheet" href="mini.css?v=22-1">
 <link rel="stylesheet" href="tale.css?v=23-1">
+<style>
+#room #gift1{background:linear-gradient(125deg,#862f45,#541628)}
+#room #gift1 .lid{background:linear-gradient(115deg,#ab4356,#6b2337)}
+#room #gift2{background:linear-gradient(125deg,#316453,#142f29)}
+#room #gift2 .lid{background:linear-gradient(115deg,#447764,#214d3d)}
+#room .gift .ribbon{background:linear-gradient(90deg,#9d7134,#eed59a 48%,#c9974e);transition:transform .8s,opacity .8s}
+#room .gift[data-opened=true]:not(.opened) .tag{box-shadow:0 2px 6px #0005,0 0 0 1px #e6ca8e}
+#letter{--gift-accent:#223d6c;--gift-ink:#14213a;--gift-glow:#4a75b5;--gift-gold:#ebca86}
+#letter[data-theme=linz]{--gift-accent:#2c5547;--gift-ink:#172e29;--gift-glow:#456c5e}
+#letter .tree-invitation-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px clamp(12px,3vw,26px);background:var(--gift-ink);color:var(--gift-gold);border-bottom:1px solid #d5af6c}
+#letter .tree-invitation-bar span{font:italic 16px Georgia}
+#letter #back{margin:0;padding:8px 12px;width:auto;min-height:44px;border:1px solid #d5af6c;border-radius:6px;color:#ffe7bd;background:var(--gift-accent);white-space:nowrap;cursor:pointer}
+#letter #back:focus-visible{outline:2px solid #ffe7bd;outline-offset:2px}
+#letter .tree-illustration{display:grid;align-content:center;justify-items:center;min-height:240px;background:radial-gradient(ellipse at 50% 33%,var(--gift-glow),var(--gift-ink) 82%);color:var(--gift-gold)}
+#letter .paper h2{color:var(--gift-accent);line-height:1.13;margin-top:0}
+#letter .tree-invitation-summary{border:1px solid #b39461;border-radius:9px;padding:14px 16px;background:#fff9eb;color:#493b2c;line-height:1.55}
+#letter .tree-invitation-summary h3{margin:0 0 8px;color:var(--gift-accent);font:700 19px Georgia}
+#letter .tree-invitation-summary ul{padding-inline-start:20px;margin:6px 0}
+#letter .tree-ticket,#letter .tree-linz-card{width:min(100%,310px);margin:0;border:1px solid #d0ab66;border-radius:12px;background:var(--gift-ink);box-shadow:0 15px 32px #0005}
+#letter .tree-ticket{display:grid;justify-items:center;gap:12px;padding:22px 14px;outline:1px dashed #d0ab6688;outline-offset:-7px}
+#letter .tree-ticket strong{font:700 clamp(38px,8vw,60px)/1 Georgia;color:#f8df99;text-shadow:2px 3px #416fae}
+#letter .tree-ticket span{font:600 11px/1.35 system-ui,sans-serif;letter-spacing:.08em}
+#letter .tree-rings{display:flex;align-items:center;gap:7px;transform:skewX(-11deg)}
+#letter .tree-rings i{display:block;width:24px;height:24px;border:4px solid #e8ba58;border-radius:50%;box-shadow:0 0 9px #edbd6c55,inset 0 1px 2px #fff3c9}
+#letter .tree-rings i:nth-child(2){width:33px;height:33px}
+#letter .tree-linz-card{overflow:hidden}
+#letter .tree-linz-card figcaption{display:grid;gap:6px;padding:12px;font:30px/1.05 Georgia}
+#letter .tree-linz-card figcaption span{font:italic 15px Georgia}
+#letter .tree-linz-scene{position:relative;height:155px;overflow:hidden;background:linear-gradient(#1b3148,#55727b 57%,#dbb293 90%)}
+#letter .tree-linz-moon{position:absolute;top:18px;right:24px;width:29px;height:29px;border-radius:50%;background:#ffe5a8;box-shadow:0 0 16px #f6d69d99}
+#letter .tree-linz-skyline{position:absolute;inset:auto 0 42px;display:flex;align-items:end;justify-content:center;gap:3px}
+#letter .tree-linz-skyline i{width:13%;height:34px;background:#25343e;box-shadow:inset 0 -12px #1e2b33}
+#letter .tree-linz-skyline i:nth-child(1){height:47px;clip-path:polygon(0 22%,55% 0,100% 34%,100% 100%,0 100%)}
+#letter .tree-linz-skyline i:nth-child(3){width:19%;height:85px;clip-path:polygon(0 100%,0 65%,19% 65%,33% 44%,43% 44%,52% 0,62% 44%,69% 44%,83% 68%,100% 68%,100% 100%)}
+#letter .tree-linz-skyline i:nth-child(4){height:43px;clip-path:polygon(0 32%,53% 0,100% 36%,100% 100%,0 100%)}
+#letter .tree-linz-skyline i:nth-child(6){width:21%;height:37px;background:linear-gradient(130deg,#98bdc8,#3c576a 52%,#d1a462);clip-path:polygon(0 33%,28% 5%,100% 19%,100% 100%,0 100%)}
+#letter .tree-linz-water{position:absolute;inset:auto 0 6px;height:38px;background:repeating-linear-gradient(175deg,#637c81 0 4px,#667f85 4px 8px,#bba385 8px 9px)}
+#letter .tree-linz-train{position:absolute;bottom:12px;left:11%;display:flex;gap:3px;align-items:end;border-bottom:3px solid #413632;padding-bottom:3px}
+#letter .tree-linz-train i{display:block;width:38px;height:17px;border-radius:3px;background:linear-gradient(#d7b783 0 19%,#506575 20% 47%,#843b48 48% 82%,#c1a06b 83%)}
+#letter .tree-linz-train i:first-child{width:49px;border-radius:13px 3px 3px 3px}
+@media (max-width:740px){#letter .tree-illustration{min-height:0;padding:18px 14px}#letter .tree-invitation-bar span{font-size:14px}}
+@media (prefers-reduced-motion:reduce){#letter[open]{animation:none}#room .gift .lid,#room .gift .ribbon{transition:none}}
+</style>
 </head><body>
 <main id="experience">
 <section id="winter" class="scene" aria-label="Weihnachtliche Einladung"><div class="moon"></div><div class="hills"></div><div id="forest"></div><canvas id="snow" aria-hidden="true"></canvas><div class="test-notice">Gewisse Aktivitäten lösen eine Benachrichtigung aus, die an den super tollen Noah gesendet wird.</div><div class="intro"><div class="eyebrow">NUR FÜR DICH, MEIN ENGEL</div><h1>Ein kleines Stück<br><em>Weihnachtszauber.</em></h1><p>Manche Überraschungen kommen von Herzen.</p></div><button id="envelope" aria-label="Brief öffnen"><span class="flap"></span><span class="seal">K</span><span class="open-label">Öffne mich</span></button><div class="winter-footer">UNSER ERSTES WEIHNACHTEN <span>25. DEZEMBER 2026</span></div></section>
-<section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum liegt eine kleine Überraschung.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" disabled aria-label="Zweites Geschenk, noch verschlossen"><span class="lid"></span><span class="ribbon"></span><span class="tag" hidden>Für Kai</span><span class="inside"></span></button><div class="small-gift"></div></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
-<dialog id="letter"><div class="letter-layout"><div class="keepsake"><div class="eyebrow" id="gift-caption">EIN WEIHNACHTEN MIT DIR</div><div id="globe"><svg viewBox="0 0 360 380" role="img" aria-label="Schneekugel mit einer Familie"><defs><radialGradient id="glass" cx="35%" cy="25%"><stop stop-color="#cce3df" stop-opacity=".4"/><stop offset=".75" stop-color="#507671" stop-opacity=".15"/><stop offset="1" stop-color="#d0e9df" stop-opacity=".65"/></radialGradient></defs><circle cx="180" cy="165" r="139" fill="url(#glass)" stroke="#e2e9d3" stroke-opacity=".6" stroke-width="2"/><path d="M65 235 Q180 185 295 235L272 269H88Z" fill="#e6e9dc"/><path d="M90 211L121 137 152 211Z" fill="#244c3c"/><path d="M229 211L254 153 280 211Z" fill="#345f48"/><g fill="#cfb28c"><circle cx="150" cy="158" r="14"/><circle cx="202" cy="155" r="14"/><circle cx="177" cy="190" r="11"/><circle cx="230" cy="190" r="10"/></g><path d="M130 219V185Q150 165 170 185V219" fill="#913d40"/><path d="M182 219V182Q202 164 222 182V219" fill="#375b52"/><path d="M162 232V207Q177 191 192 207V232" fill="#bf9560"/><path d="M217 232V206Q230 193 243 206V232" fill="#914d4f"/><path d="M79 114Q91 65 137 51" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" opacity=".35"/><g fill="#fff8df"><circle cx="106" cy="142" r="3"/><circle cx="222" cy="90" r="3"/><circle cx="270" cy="148" r="2"/><circle cx="173" cy="95" r="2"/><circle cx="84" cy="190" r="2"/><circle cx="246" cy="235" r="3"/><circle cx="198" cy="119" r="2"/></g><path d="M91 274H269L287 303Q180 327 73 303Z" fill="#8d6039"/><path d="M77 302Q180 328 283 302V320Q180 344 77 320Z" fill="#563c29"/><path d="M258 286Q322 272 317 315T303 353" stroke="#c9a66c" stroke-width="2" fill="none"/><path d="M278 338L311 330 335 359 299 371Z" fill="#eee0c3"/><text x="306" y="354" text-anchor="middle" fill="#715335" font-size="11">Für dich</text></svg></div><div id="calendar" hidden><span>Dein kleiner</span><strong>Adventszauber</strong><div class="calendar-grid"></div></div><p class="keepsake-note">Ein kleines Geschenk. Ganz viel Liebe.</p></div><article class="paper"><span class="paper-kicker" id="paper-kicker">25. DEZEMBER 2026</span><h2 id="salutation"></h2><div id="message"></div><button id="back" hidden>← Zurück ins Wohnzimmer</button><span id="wait-note">Nimm dir einen kleinen Moment.</span></article></div></dialog>
+<section id="room" class="scene" hidden aria-label="Weihnachtliches Wohnzimmer"><div class="room-heading"><div class="eyebrow">SCHÖN, DASS DU DA BIST</div><h2>Hier wartet etwas <em>auf dich.</em></h2><p id="hint">Unter dem Baum warten zwei Weihnachtsgeschenke auf dich.</p></div><div class="room-scene"><div id="room-art"></div><div class="presents"><button id="gift1" class="gift red" type="button" aria-label="Erstes Weihnachtsgeschenk öffnen"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für dich</span><span class="inside"></span></button><button id="gift2" class="gift green" type="button" aria-label="Zweites Weihnachtsgeschenk öffnen"><span class="lid"></span><span class="ribbon"></span><span class="tag">Für Kai</span><span class="inside"></span></button></div></div><button id="advent-launch" type="button">Adventskalender öffnen</button></section>
+<dialog id="letter" class="tree-invitation" aria-labelledby="salutation">
+  <header class="tree-invitation-bar"><span>Weihnachten mit dir</span><button id="back" type="button">Einladung schließen</button></header>
+  <div id="tree-invitation-content"></div>
+</dialog>
+<template id="tree-cinema">
+  <div class="letter-layout">
+    <div class="keepsake tree-illustration">
+      <div class="tree-ticket">
+        <span>KINO-DATE FÜR ZWEI</span>
+        <div class="tree-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+        <strong>Sonic 4</strong>
+        <span>Aspang · Gemeinsamer Love-Sessel</span>
+      </div>
+    </div>
+    <article class="paper">
+      <h2 id="salutation">Ein Kino-Date mit deinem super tollen Noah</h2>
+      <p>Mein Engel,</p>
+      <p>zu Weihnachten möchte ich dich zu einem kleinen gemeinsamen Kino-Date einladen.</p>
+      <p>Sobald Sonic 4 im Kino erscheint, würde ich mir den Film unglaublich gerne gemeinsam mit dir anschauen.</p>
+      <p>Natürlich schauen wir ihn nicht auf irgendwelchen gewöhnlichen Kinosesseln, sondern machen es uns gemeinsam auf einem gemütlichen Love-Sessel im Kino in Aspang bequem.</p>
+      <p>Wann genau wir uns den Film anschauen, machen wir uns noch gemeinsam aus.</p>
+      <p>Und bevor du überhaupt darüber nachdenkst: Dein super toller Noah übernimmt selbstverständlich sämtliche Kosten. Egal ob Kinotickets, Popcorn, Getränke oder andere Snacks. Du musst nichts bezahlen.</p>
+      <p>Ich freue mich schon unglaublich auf unseren gemeinsamen Kinoabend und darauf, mich während des Films ein bisschen an dich zu kuscheln.</p>
+      <p>Ich liebe dich wirklich über alles, mein Engel.</p>
+      <section class="tree-invitation-summary">
+        <h3>Deine Einladung im Überblick:</h3>
+        <ul>
+          <li><strong>Film:</strong> Sonic 4</li>
+          <li><strong>Ort:</strong> Kino in Aspang</li>
+          <li><strong>Sitzplätze:</strong> Gemeinsamer Love-Sessel</li>
+          <li><strong>Datum und Uhrzeit:</strong> Werden gemeinsam vereinbart</li>
+          <li><strong>Kosten:</strong> Werden vollständig von Noah übernommen</li>
+          <li><strong>Gültigkeit:</strong> Bis zur gemeinsamen Einlösung</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+</template>
+<template id="tree-linz">
+  <div class="letter-layout">
+    <div class="keepsake tree-illustration">
+      <figure class="tree-linz-card">
+        <div class="tree-linz-scene" role="img" aria-label="Zug am Donauufer vor der Linzer Skyline mit Mariendom und Ars Electronica Center">
+          <div class="tree-linz-moon"></div>
+          <div class="tree-linz-skyline"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tree-linz-water"></div>
+          <div class="tree-linz-train"><i></i><i></i><i></i></div>
+        </div>
+        <figcaption>Linz <span>Ein Tag für uns zwei</span></figcaption>
+      </figure>
+    </div>
+    <article class="paper">
+      <h2 id="salutation">Ein gemeinsamer Tagesausflug nach Linz</h2>
+      <p>Mein Engel,</p>
+      <p>als zweites Weihnachtsgeschenk möchte ich dir einen ganzen gemeinsamen Tag in Linz schenken.</p>
+      <p>Wir fahren gemeinsam mit dem Zug nach Linz, verbringen dort einen wunderschönen Tag miteinander und sammeln hoffentlich wieder ein paar schöne gemeinsame Erinnerungen.</p>
+      <p>Wir könnten ein großes Shoppingcenter besuchen, ein bisschen durch die Geschäfte spazieren, uns die Stadt anschauen und vielleicht gemeinsam das Ars Electronica Center besuchen.</p>
+      <p>Was wir dort genau machen, können wir uns natürlich noch gemeinsam überlegen. Du darfst selbstverständlich auch eigene Wünsche und Ideen einbringen.</p>
+      <p>Die Zugtickets für die Hin- und Rückfahrt übernimmt dein super toller Noah selbstverständlich vollständig.</p>
+      <p>Wann wir unseren kleinen Ausflug machen, vereinbaren wir noch gemeinsam.</p>
+      <p>Ich freue mich schon unglaublich darauf, einen ganzen Tag mit dir zu verbringen, gemeinsam neue Orte zu entdecken und einfach deine Nähe zu genießen.</p>
+      <p>Frohe Weihnachten, meine wunderschöne Polonesische Prinzessin.</p>
+      <p>Ich liebe dich wirklich über alles, mein Engel.</p>
+      <section class="tree-invitation-summary">
+        <h3>Dein Tagesausflug im Überblick:</h3>
+        <ul>
+          <li><strong>Reiseziel:</strong> Linz</li>
+          <li><strong>Dauer:</strong> Ein gemeinsamer Tag</li>
+          <li><strong>Anreise:</strong> Gemeinsam mit dem Zug</li>
+          <li><strong>Zugtickets für Hin- und Rückfahrt:</strong> Werden vollständig von Noah bezahlt</li>
+          <li><strong>Geplante Aktivitäten:</strong>
+            <ul>
+              <li>Besuch eines großen Shoppingcenters</li>
+              <li>Gemeinsames Erkunden der Stadt</li>
+              <li>Eventueller Besuch des Ars Electronica Centers</li>
+              <li>Weitere spontane Unternehmungen nach gemeinsamer Absprache</li>
+            </ul>
+          </li>
+          <li><strong>Datum:</strong> Wird gemeinsam vereinbart</li>
+          <li><strong>Gültigkeit:</strong> Unbegrenzt</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+</template>
 
 <dialog id="advent-dialog" aria-labelledby="advent-title">
   <div class="advent-panel">
@@ -1457,7 +1584,7 @@ function show(b){if(d.open)return;origin=b;d.showModal();art.resize();home();las
 window.ChristmasJourney={show};
 })();
 
-const $=s=>document.querySelector(s);let stage=0,opening=false,backTimer;
+const $=s=>document.querySelector(s);
 const tree=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13 0H13V55H-13" fill="#73503a"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q0 78 149 35L76-105H105L40-215H62Z" fill="#234f3b"/><path d="M0-340L-62-215H-40L-105-105H-76L-149 35Q-54 5 0-340" fill="#173d30"/><path d="M-47-211Q0-173 50-211M-87-107Q0-54 89-107M-126 10Q0 64 127 10" fill="none" stroke="#c9a96a" stroke-width="3"/>${Array.from({length:27},(_,i)=>{let yy=-240+(i/26)*270;let xx=Math.sin(i*8.3)*(yy+350)*.37;return `<circle class="bulb" cx="${xx}" cy="${yy}" r="${i%3===0?5:3}" fill="${i%3===0?'#a64b42':'#ffe1a0'}" style="animation-delay:${i*.17}s"/>`}).join('')}<path d="M0-368L7-349 28-349 11-337 17-317 0-330-17-317-11-337-28-349-7-349Z" fill="#e7c47c"/></g>`;
 $('#forest').innerHTML=[[-5,1.25],[7,.8],[75,.9],[87,1.3]].map(([left,scale])=>`<svg class="pine" style="left:${left}%;transform:scale(${scale});transform-origin:bottom" viewBox="0 0 340 500">${tree(170,410,1.05)}</svg>`).join('');
 $('#room-art').innerHTML=`<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-label="Gemütliches Wohnzimmer mit Adventskalender an der Wand, brennendem Ofen, Weihnachtsbaum und Blick auf einen verschneiten Garten" role="img"><defs><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#2b382e"/><stop offset="1" stop-color="#5d4d36"/></linearGradient><radialGradient id="warm"><stop stop-color="#eea44e" stop-opacity=".38"/><stop offset="1" stop-color="#e9a753" stop-opacity="0"/></radialGradient><linearGradient id="night" x2="0" y2="1"><stop stop-color="#102a32"/><stop offset="1" stop-color="#58767b"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop stop-color="#715239"/><stop offset="1" stop-color="#33291f"/></linearGradient><radialGradient id="firelight"><stop stop-color="#ffb74b" stop-opacity=".5"/><stop offset="1" stop-color="#ffb74b" stop-opacity="0"/></radialGradient></defs><path fill="url(#wall)" d="M0 0H1440V720H0Z"/><g stroke="#c1a775" opacity=".09">${Array.from({length:18},(_,i)=>`<path d="M${i*85} 0V720"/>`).join('')}</g><path d="M0 716H1440V900H0Z" fill="url(#floor)"/><g stroke="#1d2019" opacity=".5"><path d="M0 785H1440M0 873H1440"/>${Array.from({length:13},(_,i)=>`<path d="M${i*120} 720L${(i-6)*250+720} 900"/>`).join('')}</g><path d="M0 710H1440" stroke="#a17c4a" stroke-width="15"/><ellipse cx="738" cy="836" rx="475" ry="68" fill="#665640"/><ellipse cx="738" cy="836" rx="440" ry="56" fill="none" stroke="#b49664" stroke-width="2" opacity=".4"/><g id="wall-advent-calendar"><title>Adventskalender mit 24 Türchen an der Wohnzimmerwand</title><path d="M62 306L118 265 174 306" fill="none" stroke="#c9a96a" stroke-width="3"/><circle cx="118" cy="265" r="4" fill="#d4b47a"/><rect x="44" y="308" width="154" height="232" rx="6" fill="#141c17" opacity=".35"/><rect x="40" y="302" width="154" height="232" rx="6" fill="#765139" stroke="#c9a96a" stroke-width="3"/><rect x="47" y="309" width="140" height="218" rx="3" fill="#263f33"/><text x="117" y="331" text-anchor="middle" font-family="Georgia,serif" font-size="17" fill="#f3dfac">Adventszauber</text><g class="wall-calendar-door"><rect x="54" y="343" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="68" y="361" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">1</text></g><g class="wall-calendar-door"><rect x="87" y="343" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="101" y="361" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">2</text></g><g class="wall-calendar-door"><rect x="120" y="343" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="134" y="361" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">3</text></g><g class="wall-calendar-door"><rect x="153" y="343" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="167" y="361" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">4</text></g><g class="wall-calendar-door"><rect x="54" y="374" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="68" y="392" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">5</text></g><g class="wall-calendar-door"><rect x="87" y="374" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="101" y="392" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">6</text></g><g class="wall-calendar-door"><rect x="120" y="374" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="134" y="392" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">7</text></g><g class="wall-calendar-door"><rect x="153" y="374" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="167" y="392" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">8</text></g><g class="wall-calendar-door"><rect x="54" y="405" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="68" y="423" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">9</text></g><g class="wall-calendar-door"><rect x="87" y="405" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="101" y="423" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">10</text></g><g class="wall-calendar-door"><rect x="120" y="405" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="134" y="423" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">11</text></g><g class="wall-calendar-door"><rect x="153" y="405" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="167" y="423" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">12</text></g><g class="wall-calendar-door"><rect x="54" y="436" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="68" y="454" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">13</text></g><g class="wall-calendar-door"><rect x="87" y="436" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="101" y="454" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">14</text></g><g class="wall-calendar-door"><rect x="120" y="436" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="134" y="454" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">15</text></g><g class="wall-calendar-door"><rect x="153" y="436" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="167" y="454" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">16</text></g><g class="wall-calendar-door"><rect x="54" y="467" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="68" y="485" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">17</text></g><g class="wall-calendar-door"><rect x="87" y="467" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="101" y="485" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">18</text></g><g class="wall-calendar-door"><rect x="120" y="467" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="134" y="485" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">19</text></g><g class="wall-calendar-door"><rect x="153" y="467" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="167" y="485" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">20</text></g><g class="wall-calendar-door"><rect x="54" y="498" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="68" y="516" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">21</text></g><g class="wall-calendar-door"><rect x="87" y="498" width="28" height="26" rx="3" fill="#994743" stroke="#ead6a3" stroke-opacity=".45"/><text x="101" y="516" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">22</text></g><g class="wall-calendar-door"><rect x="120" y="498" width="28" height="26" rx="3" fill="#d4b47a" stroke="#ead6a3" stroke-opacity=".45"/><text x="134" y="516" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#493825">23</text></g><g class="wall-calendar-door"><rect x="153" y="498" width="28" height="26" rx="3" fill="#426451" stroke="#ead6a3" stroke-opacity=".45"/><text x="167" y="516" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#fff0cf">24</text></g></g><rect x="620" y="260" width="258" height="320" fill="#a18b64"/><rect x="632" y="272" width="234" height="296" fill="url(#night)"/><circle cx="814" cy="312" r="24" fill="#d9dfd0"/><path d="M632 498Q725 465 866 494V568H632Z" fill="#c2d2ce"/><path d="M632 536Q755 498 866 531V568H632Z" fill="#e1e6d8"/><g fill="#e6ece2"><circle cx="783" cy="515" r="24"/><circle cx="783" cy="479" r="17"/></g><path d="M765 467H802M773 467V448H794V467" stroke="#233635" stroke-width="5"/><circle cx="778" cy="477" r="2"/><circle cx="789" cy="477" r="2"/><path d="M782 482L801 485 782 487" fill="#b57641"/><path d="M767 495H798" stroke="#9b4441" stroke-width="7"/><path d="M760 514L740 500M805 515L824 500" stroke="#65513e" stroke-width="3"/>${Array.from({length:40},(_,i)=>`<circle cx="${638+(i*67)%222}" cy="${284+(i*43)%260}" r="${i%3+1}" fill="#fff" opacity=".65"/>`).join('')}<path d="M749 270V571M631 411H869" stroke="#9c8764" stroke-width="10"/><path d="M606 253H893" stroke="#c1a273" stroke-width="12"/><path d="M610 264Q644 378 605 585L566 596V263M890 264Q856 378 898 585L933 596V263" fill="#763e37"/><path d="M608 570H890" stroke="#c4ab7c" stroke-width="13"/><rect x="223" y="418" width="270" height="302" rx="5" fill="#6a5b47"/><path d="M245 447H470V700H245Z" fill="#3a3027"/><rect x="278" y="476" width="158" height="224" rx="12" fill="#1c2522"/><path d="M341 475V301H376V475" fill="#202825"/><rect x="292" y="500" width="130" height="152" rx="35" fill="#100f0c"/><ellipse cx="350" cy="631" rx="190" ry="190" fill="url(#firelight)"/><path class="fire" d="M304 637Q289 605 326 566Q313 604 346 543Q384 583 377 607Q399 581 407 612Q420 653 358 650Z" fill="#da7138"/><path class="fire" d="M324 638Q313 616 348 585Q344 612 369 600Q390 641 363 646Z" fill="#ffcc68"/><path d="M306 646L395 633M313 632L389 650" stroke="#67442d" stroke-width="10"/><path d="M293 700V722M421 700V722" stroke="#18201d" stroke-width="10"/><rect x="202" y="405" width="308" height="21" rx="3" fill="#a38459"/><path d="M207 404Q350 453 508 404" stroke="#284a34" stroke-width="20" fill="none"/><path d="M270 425V475Q272 490 291 484L305 469 286 457V427M410 425V475Q412 490 431 484L445 469 426 457V427" fill="#9a4842"/><path d="M270 428H288M410 428H428" stroke="#e7d3aa" stroke-width="9"/><rect x="237" y="365" width="12" height="39" fill="#dac29a"/><ellipse cx="243" cy="358" rx="4" ry="9" fill="#ffd583"/><path d="M70 120Q360 202 640 153T1190 155 1435 130" stroke="#152a20" stroke-width="15" fill="none"/>${Array.from({length:30},(_,i)=>`<circle class="bulb" cx="${75+i*46}" cy="${140+Math.sin(i*.3)*28}" r="4" fill="#f9d990" style="animation-delay:${i*.2}s"/>`).join('')}<ellipse cx="1100" cy="495" rx="315" ry="320" fill="url(#warm)"/>${tree(1090,681,1.15)}<path d="M0 645Q20 594 95 618L190 663V814H0Z" fill="#7b5744"/><path d="M0 666Q89 636 170 692V775H0Z" fill="#916c50"/><path d="M32 645L86 614 137 662 88 695Z" fill="#c4aa7c"/><path d="M1334 620H1440V817H1309V660Z" fill="#6f5140"/><ellipse cx="594" cy="759" rx="80" ry="20" fill="#916e45"/><path d="M538 760L527 831M650 760L663 831" stroke="#4a3423" stroke-width="10"/><path d="M579 738H600V752H579Z" fill="#d3bf97"/><ellipse cx="590" cy="738" rx="11" ry="3" fill="#57402e"/></svg>`;
@@ -1467,11 +1594,47 @@ function playNote(){if(!musicOn||music19Focus)return;let [n,d]=melody[noteIndex+
 async function setMusic(on){try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.gain.value=.45;master.connect(audio.destination)}await audio.resume();musicOn=on;clearTimeout(musicTimer);master.gain.setTargetAtTime(on&&!music19Focus?.45:0,audio.currentTime,.15);$('#sound span').textContent=on?'Musik an':'Musik aus';$('#sound').setAttribute('aria-pressed',on);$('#sound').setAttribute('aria-label',on?'Musik ausschalten':'Musik einschalten');if(on)playNote()}catch{$('#sound span').textContent='Musik nicht verfügbar'}}
 window.ChristmasMusic19={isOn:()=>musicOn,set:setMusic,focus(active){music19Focus=active;clearTimeout(musicTimer);if(audio&&master)master.gain.setTargetAtTime(musicOn&&!active?.45:0,audio.currentTime,.12);if(!active&&musicOn)playNote();}};
 $('#sound').onclick=()=>setMusic(!musicOn);$('#envelope').onclick=()=>{setMusic(true);$('#winter').classList.add('transition-out');setTimeout(()=>{$('#winter').hidden=true;$('#room').hidden=false;$('#gift1').focus()},1000)};
-const texts=[{title:'Mein lieber Engel,',paras:['ich würde dich gerne richtig zu Weihnachten am 25.12.2026 einladen, um mit mir und meiner Familie zu feiern.','Da ich nie wirklich weiß, wie ich eine Einladung am besten gestalte, mache ich es so, wie ich es am besten kann: mit einer kleinen Website für dich.','Ich freue mich schon auf unser erstes Weihnachten und ich hoffe, dass du dich genauso freust wie ich.','Ich liebe dich, mein Herz.']},{title:'Meine Süße,',paras:['du weißt, dass ich dir die Welt schenken würde, wenn du es wollen würdest und ich es könnte. So viel besitze ich aber leider nicht.','Dafür hoffe ich, dass dir der kleine Adventskalender, den ich dir vorbereitet habe, stattdessen genauso viel Freude schenken wird.','Ich bringe dir immer für die kommende Woche deine Geschenke am Samstag, wenn wir uns sehen.','Ich liebe dich wirklich über alles, mein Engel.']}];
-$('.calendar-grid').innerHTML=Array.from({length:24},(_,i)=>`<span>${i+1}</span>`).join('');
-function openGift(i){if(opening)return;opening=true;const gift=$('#gift'+(i+1));const firstOpen=!gift.classList.contains('opened');gift.classList.add('opened');gift.setAttribute('aria-label',i?'Geschenk für Kai erneut ansehen':'Geschenk für dich erneut ansehen');setTimeout(()=>{stage=Math.max(stage,i+1);$('#salutation').textContent=texts[i].title;$('#message').innerHTML=texts[i].paras.map(p=>`<p>${p}</p>`).join('');$('#globe').hidden=i===1;$('#calendar').hidden=i===0;$('#gift-caption').textContent=i?'24 KLEINE FREUDEN':'EIN WEIHNACHTEN MIT DIR';$('#paper-kicker').textContent=i?'FÜR KAI · VON HERZEN':'25. DEZEMBER 2026';clearTimeout(backTimer);$('#back').hidden=firstOpen;$('#wait-note').hidden=!firstOpen;$('#letter').showModal();$('#letter').scrollTop=0;if(firstOpen)backTimer=setTimeout(()=>{$('#back').hidden=false;$('#wait-note').hidden=true},6000);opening=false},850)}
-function closeLetter(){clearTimeout(backTimer);$('#letter').close();if(stage>=1){$('#gift2').disabled=false;$('#gift2 .tag').hidden=false;$('#gift2').setAttribute('aria-label','Geschenk für Kai öffnen');$('#hint').textContent=stage===2?'Zwei kleine Geschenke. Und ganz viel Liebe.':'Da ist noch etwas. Dieses Geschenk ist für Kai.'}}
-$('#gift1').onclick=()=>openGift(0);$('#gift2').onclick=()=>openGift(1);$('#back').onclick=closeLetter;$('#letter').addEventListener('cancel',e=>{e.preventDefault();closeLetter()});
+{
+  const invitation = $('#letter');
+  const content = $('#tree-invitation-content');
+  const closeButton = $('#back');
+  let activeGift;
+  let opening = false;
+  const gifts = [
+    {button: $('#gift1'), template: $('#tree-cinema'), key: 'christmas-tree-2026-sonic4-opened'},
+    {button: $('#gift2'), template: $('#tree-linz'), key: 'christmas-tree-2026-linz-opened'}
+  ];
+  for (const [index, gift] of gifts.entries()) {
+    try {
+      if (localStorage.getItem(gift.key) === '1') {
+        gift.button.dataset.opened = 'true';
+        gift.button.setAttribute('aria-label', 'Weihnachtsgeschenk ' + (index + 1) + ' erneut ansehen');
+      }
+    } catch { /* The invitations are still available when storage is disabled. */ }
+    gift.button.onclick = () => {
+      if (opening || invitation.open) return;
+      opening = true;
+      activeGift = gift.button;
+      activeGift.classList.add('opened');
+      setTimeout(() => {
+        invitation.dataset.theme = index === 0 ? 'cinema' : 'linz';
+        content.replaceChildren(gift.template.content.cloneNode(true));
+        invitation.showModal();
+        invitation.scrollTop = 0;
+        closeButton.focus({preventScroll: true});
+        try { localStorage.setItem(gift.key, '1'); } catch { /* Storage is optional. */ }
+        activeGift.dataset.opened = 'true';
+        activeGift.setAttribute('aria-label', 'Weihnachtsgeschenk ' + (index + 1) + ' erneut ansehen');
+        opening = false;
+      }, reduced ? 0 : 850);
+    };
+  }
+  closeButton.onclick = () => invitation.close();
+  invitation.addEventListener('close', () => {
+    activeGift?.classList.remove('opened');
+    activeGift?.focus({preventScroll: true});
+  });
+}
 
 const adventDateFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'});
 function adventDateKey(now=new Date()){
